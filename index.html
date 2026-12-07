@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>豆豆樂樂 · スマホルール手帳 · 雲端同步</title>
+    <style>
+        /* ===== 日式可愛手帳風 ===== */
+        @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: #fdf6f0;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(255, 220, 230, 0.4) 0%, transparent 30%),
+                radial-gradient(circle at 90% 80%, rgba(220, 235, 255, 0.4) 0%, transparent 30%),
+                repeating-linear-gradient(0deg, transparent, transparent 28px, rgba(230, 210, 200, 0.15) 28px, rgba(230, 210, 200, 0.15) 29px),
+                repeating-linear-gradient(90deg, transparent, transparent 28px, rgba(230, 210, 200, 0.08) 28px, rgba(230, 210, 200, 0.08) 29px);
+            font-family: 'Zen Maru Gothic', 'Quicksand', 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            padding: 18px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            color: #5a4a42;
+        }
+
+        .container {
+            max-width: 1500px;
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 22px;
+            justify-content: center;
+        }
+
+        /* ===== 頂部同步列 ===== */
+        .sync-banner {
+            max-width: 1500px;
+            width: 100%;
+            background: linear-gradient(135deg, #e8f5e9 0%, #d0eed5 100%);
+            border-radius: 22px;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            border: 2px dashed #a5d6a7;
+            box-shadow: 0 3px 0 #81c784, 0 6px 16px -6px rgba(100, 160, 100, 0.2);
+        }
+
+        .sync-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #2e7d32;
+            flex-wrap: wrap;
+        }
+
+        .sync-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #66bb6a;
+            display: inline-block;
+            animation: pulse 2s infinite;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 4px rgba(102, 187, 106, 0.2);
+        }
+        .sync-dot.offline { background: #ef5350; animation: none; box-shadow: 0 0 0 4px rgba(239, 83, 80, 0.2); }
+        .sync-dot.syncing { background: #ffa726; animation: pulse 0.6s infinite; box-shadow: 0 0 0 4px rgba(255, 167, 38, 0.2); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.85); }
+        }
+
+        .sync-info { font-size: 0.78rem; color: #6a9f6a; font-weight: 500; }
+
+        .sync-btn {
+            background: #ffffff;
+            border: 2px solid #a5d6a7;
+            padding: 7px 18px;
+            border-radius: 30px;
+            font-weight: 700;
+            color: #2e7d32;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: 0.15s;
+            box-shadow: 0 2px 0 #a5d6a7;
+            font-family: inherit;
+        }
+        .sync-btn:hover { background: #e8f5e9; }
+        .sync-btn:active { transform: translateY(2px); box-shadow: 0 0 0 #a5d6a7; }
+
+        /* ===== 假期模式 ===== */
+        .holiday-banner {
+            max-width: 1500px;
+            width: 100%;
+            background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);
+            border-radius: 26px;
+            padding: 12px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            border: 2px dashed #ffcc80;
+            box-shadow: 0 4px 0 #e0b070, 0 8px 18px -6px rgba(200, 160, 80, 0.2);
+        }
+
+        .holiday-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #8a6d3b;
+            cursor: pointer;
+            user-select: none;
+            flex-wrap: wrap;
+        }
+
+        .holiday-label input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            accent-color: #ffa726;
+            cursor: pointer;
+            transform: scale(1.1);
+            flex-shrink: 0;
+            border-radius: 6px;
+        }
+
+        .holiday-status {
+            font-size: 0.85rem;
+            background: #ffe0b2;
+            padding: 6px 16px;
+            border-radius: 30px;
+            color: #8a6d3b;
+            font-weight: 700;
+            white-space: nowrap;
+            border: 1px solid #ffcc80;
+            letter-spacing: 0.5px;
+        }
+        .holiday-status.active { background: #c8e6c9; color: #2e7d32; border-color: #a5d6a7; }
+
+        /* ===== 兒童卡片 ===== */
+        .child-card {
+            flex: 1 1 560px;
+            background: #ffffff;
+            border-radius: 32px;
+            padding: 22px 20px;
+            box-shadow:
+                0 2px 0 #e8d5c8,
+                0 4px 0 #f0e0d4,
+                0 16px 32px -12px rgba(150, 110, 80, 0.15);
+            border: 2px solid #f0e0d4;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .child-card::before {
+            content: '★';
+            position: absolute;
+            top: 12px;
+            right: 18px;
+            font-size: 1.2rem;
+            color: #ffd6a5;
+            opacity: 0.7;
+        }
+
+        .child-card.doudou { border-top: 6px solid #f7b89a; }
+        .child-card.lele { border-top: 6px solid #a7c7e7; }
+
+        .child-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .child-name {
+            font-size: 1.9rem;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-shadow: 1px 1px 0 #fff, 2px 2px 0 rgba(240, 220, 200, 0.5);
+        }
+        .doudou .child-name { color: #c97a5a; }
+        .lele .child-name { color: #4a7a9f; }
+
+        .child-avatar { font-size: 2.4rem; filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.05)); }
+
+        .date-display {
+            font-size: 0.78rem;
+            color: #8a6d58;
+            background: #faf3ed;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            margin-left: auto;
+            white-space: nowrap;
+            border: 1px solid #f0e0d4;
+        }
+
+        .day-selector {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-left: auto;
+        }
+
+        .day-selector button {
+            border: 2px solid #f0e0d4;
+            background: #fdf7f3;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #8a6d58;
+            cursor: pointer;
+            box-shadow: 0 2px 0 #e8d5c8;
+            transition: all 0.08s;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        .day-selector button.active {
+            background: #f7b89a;
+            color: white;
+            border-color: #e89a7a;
+            box-shadow: 0 1px 0 #c97a5a;
+            transform: translateY(1px);
+        }
+        .day-selector button:active {
+            transform: translateY(3px);
+            box-shadow: 0 0 0 #e8d5c8;
+        }
+        .holiday-mode .day-selector button { opacity: 0.45; }
+        .holiday-mode .day-selector button.active {
+            opacity: 1;
+            background: #ffa726;
+            border-color: #f59e0b;
+            box-shadow: 0 1px 0 #d97706;
+        }
+
+        /* ===== 手機使用狀態列 ===== */
+        .phone-allowance {
+            background: linear-gradient(135deg, #fff8f0 0%, #ffefe0 100%);
+            border-radius: 22px;
+            padding: 12px 18px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            border: 2px dashed #ffd8b5;
+            font-weight: 600;
+            gap: 8px;
+        }
+
+        .allowance-badge {
+            font-size: 0.88rem;
+            padding: 6px 16px;
+            border-radius: 30px;
+            background: #f5e6d8;
+            color: #6b4d3a;
+            white-space: nowrap;
+            font-weight: 700;
+            border: 1px solid #e8d0be;
+        }
+        .allowance-badge.good { background: #d4edda; color: #2d6b2d; border-color: #b7dfc0; }
+        .allowance-badge.bad { background: #fde2e2; color: #a33a3a; border-color: #f5c6c6; }
+        .allowance-badge.warn { background: #fff3cd; color: #856404; border-color: #ffe69c; }
+
+        .rule-note {
+            font-size: 0.8rem;
+            color: #a0806a;
+            background: #fffaf5;
+            padding: 5px 14px;
+            border-radius: 20px;
+            display: inline-block;
+            line-height: 1.5;
+            border: 1px solid #f0e0d0;
+            max-width: 100%;
+            word-break: break-word;
+        }
+
+        /* ===== 任務網格 ===== */
+        .task-grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin: 14px 0;
+        }
+
+        .task-item {
+            background: #fffdfa;
+            border-radius: 22px;
+            padding: 15px 15px 10px 17px;
+            box-shadow: 0 3px 0 #f0e0d4, 0 6px 14px -8px rgba(150, 110, 80, 0.12);
+            border: 2px solid #f5ebe2;
+            transition: opacity 0.15s;
+            display: flex;
+            flex-direction: column;
+        }
+        .task-item.completed {
+            opacity: 0.7;
+            box-shadow: 0 1px 0 #e8d5c8, 0 2px 6px -4px rgba(0,0,0,0.1);
+            background: #faf6f1;
+        }
+        .task-item.confiscated { border: 2px solid #f5b5b5; background: #fff5f5; }
+
+        .task-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .task-title {
+            font-size: 1.08rem;
+            font-weight: 700;
+            color: #5a4a42;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .task-title input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: #f7b89a;
+            cursor: pointer;
+            transform: scale(1.05);
+            flex-shrink: 0;
+            border-radius: 5px;
+        }
+
+        .counter-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #faf3ed;
+            padding: 3px 8px;
+            border-radius: 30px;
+            border: 1px solid #f0e0d4;
+            flex-shrink: 0;
+        }
+
+        .counter-badge button {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid #f0e0d4;
+            background: white;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #8a6d58;
+            cursor: pointer;
+            box-shadow: 0 2px 0 #e8d5c8;
+            transition: 0.08s;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            flex-shrink: 0;
+            font-family: inherit;
+        }
+        .counter-badge button:active { transform: translateY(2px); box-shadow: 0 0 0 #e8d5c8; }
+        .counter-badge span {
+            font-size: 1.05rem;
+            font-weight: 800;
+            min-width: 26px;
+            text-align: center;
+            color: #5a4a42;
+        }
+
+        .detail-list {
+            list-style: none;
+            padding-left: 2px;
+            margin: 4px 0 8px;
+            font-size: 0.85rem;
+            color: #6a5a4e;
+            flex: 1;
+        }
+
+        .detail-list li {
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #faf6f1;
+            padding: 5px 10px;
+            border-radius: 20px;
+            border: 1px solid #f0e6dc;
+            position: relative;
+            flex-wrap: wrap;
+        }
+
+        .detail-list li input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #f7b89a;
+            cursor: pointer;
+            flex-shrink: 0;
+            border-radius: 4px;
+        }
+
+        .detail-list li.completed-detail {
+            text-decoration: line-through;
+            opacity: 0.55;
+            background: #f0ebe5;
+        }
+
+        .detail-list li.detail-disabled {
+            opacity: 0.35;
+            pointer-events: none;
+            background: #f5f0ea;
+        }
+        .detail-list li.detail-disabled input[type="checkbox"] { cursor: not-allowed; }
+
+        .detail-text {
+            flex: 1;
+            outline: none;
+            border-bottom: 1px dashed transparent;
+            padding: 1px 2px;
+            min-width: 40px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            word-break: break-word;
+            font-family: inherit;
+            color: #5a4a42;
+        }
+        .detail-text:focus {
+            border-bottom-color: #f7b89a;
+            background: #fff8f2;
+            border-radius: 4px;
+        }
+
+        .delete-detail-btn {
+            background: none;
+            border: none;
+            color: #e8a090;
+            font-size: 0.95rem;
+            cursor: pointer;
+            padding: 0 4px;
+            opacity: 0.5;
+            transition: 0.15s;
+            line-height: 1;
+            flex-shrink: 0;
+            font-family: inherit;
+        }
+        .delete-detail-btn:hover { opacity: 1; transform: scale(1.2); color: #d9776a; }
+
+        .add-detail-btn {
+            background: #faf3ed;
+            border: 2px dashed #e8d5c8;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #8a6d58;
+            cursor: pointer;
+            margin-top: 2px;
+            transition: 0.1s;
+            width: 100%;
+            font-family: inherit;
+        }
+        .add-detail-btn:hover { background: #f5ebe2; border-color: #d4b8a4; }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 6px;
+            padding-top: 8px;
+            border-top: 1px dashed #f0e0d4;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #a0806a;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .status-badge {
+            background: #f5e6d8;
+            padding: 3px 14px;
+            border-radius: 20px;
+            color: #6b4d3a;
+            font-weight: 700;
+            font-size: 0.78rem;
+            white-space: nowrap;
+            border: 1px solid #e8d0be;
+        }
+        .status-badge.done { background: #d4edda; color: #2d6b2d; border-color: #b7dfc0; }
+        .status-badge.confiscated { background: #fde2e2; color: #a33a3a; border-color: #f5c6c6; }
+        .status-badge.warn { background: #fff3cd; color: #856404; border-color: #ffe69c; }
+
+        .phone-rule-box {
+            background: #faf6f1;
+            border-radius: 20px;
+            padding: 10px 16px;
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: #5a4a42;
+            border: 1px solid #f0e6dc;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .phone-rule-box .rule-text {
+            flex: 1;
+            min-width: 140px;
+            outline: none;
+            border-bottom: 1px dashed transparent;
+            padding: 2px 4px;
+            font-size: 0.85rem;
+            word-break: break-word;
+            font-family: inherit;
+            color: #6a5a4e;
+        }
+        .phone-rule-box .rule-text:focus {
+            border-bottom-color: #f7b89a;
+            background: #fff8f2;
+            border-radius: 4px;
+        }
+
+        .penalty-note {
+            background: #fff5f5;
+            border-left: 5px solid #f5a0a0;
+            padding: 10px 14px;
+            border-radius: 16px;
+            font-size: 0.8rem;
+            color: #9a5050;
+            margin: 8px 0;
+            outline: none;
+            border-bottom: 1px dashed transparent;
+            line-height: 1.6;
+            font-family: inherit;
+        }
+        .penalty-note:focus {
+            border-bottom-color: #f5a0a0;
+            background: #fff0f0;
+        }
+
+        .reset-child-btn {
+            background: #faf3ed;
+            border: 2px solid #e8d5c8;
+            padding: 10px 22px;
+            border-radius: 30px;
+            font-weight: 700;
+            color: #8a6d58;
+            box-shadow: 0 3px 0 #d4b8a4;
+            cursor: pointer;
+            transition: 0.08s;
+            font-size: 0.85rem;
+            margin-top: 10px;
+            width: 100%;
+            font-family: inherit;
+            white-space: nowrap;
+        }
+        .reset-child-btn:active { transform: translateY(3px); box-shadow: 0 0 0 #d4b8a4; }
+
+        .global-reset { text-align: center; margin-top: 18px; }
+        .global-reset button {
+            background: linear-gradient(135deg, #f7b89a 0%, #e89a7a 100%);
+            color: white;
+            border: none;
+            padding: 14px 36px;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #c97a5a, 0 8px 20px rgba(200, 120, 90, 0.2);
+            transition: 0.08s;
+            white-space: nowrap;
+            font-family: inherit;
+            letter-spacing: 1px;
+        }
+        .global-reset button:active { transform: translateY(4px); box-shadow: 0 1px 0 #c97a5a; }
+
+        /* ===== 統計面板 ===== */
+        .stats-panel {
+            margin-top: 26px;
+            background: #fffdfa;
+            border-radius: 30px;
+            padding: 20px 22px;
+            border: 2px solid #f0e0d4;
+            box-shadow: 0 2px 0 #e8d5c8, 0 10px 24px -12px rgba(150, 110, 80, 0.15);
+            max-width: 1500px;
+            width: 100%;
+        }
+
+        .stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .stats-header h3 {
+            font-size: 1.35rem;
+            color: #5a4a42;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 900;
+        }
+
+        .stats-clear-btn {
+            background: #faf3ed;
+            border: 2px solid #e8d5c8;
+            padding: 7px 20px;
+            border-radius: 24px;
+            font-weight: 700;
+            color: #8a6d58;
+            cursor: pointer;
+            box-shadow: 0 2px 0 #d4b8a4;
+            transition: 0.08s;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            font-family: inherit;
+        }
+        .stats-clear-btn:active { transform: translateY(2px); box-shadow: 0 0 0 #d4b8a4; }
+
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+        .stats-child {
+            background: #faf6f1;
+            border-radius: 22px;
+            padding: 16px 18px;
+            border: 1px solid #f0e6dc;
+        }
+
+        .stats-child h4 {
+            font-size: 1.15rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 900;
+        }
+        .stats-child.doudou h4 { color: #c97a5a; }
+        .stats-child.lele h4 { color: #4a7a9f; }
+
+        .realtime-stats {
+            background: #fff;
+            border-radius: 16px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            font-size: 0.8rem;
+            color: #5a4a42;
+            line-height: 1.7;
+            border: 1px solid #f0e6dc;
+            word-break: break-word;
+        }
+
+        .realtime-stats .rt-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 1px 0;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .realtime-stats .rt-label { font-weight: 700; color: #8a6d58; }
+        .realtime-stats .rt-value { font-weight: 700; color: #5a4a42; }
+        .realtime-stats .rt-value.good { color: #2d6b2d; }
+        .realtime-stats .rt-value.bad { color: #a33a3a; }
+        .realtime-stats .rt-value.warn { color: #856404; }
+
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 0.8rem;
+            border-radius: 16px;
+            background: #fff;
+            padding: 4px;
+            border: 1px solid #f0e6dc;
+        }
+
+        .history-entry {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 12px;
+            border-bottom: 1px solid #f5ebe2;
+            flex-wrap: wrap;
+            gap: 4px;
+            color: #5a4a42;
+        }
+        .history-entry:last-child { border-bottom: none; }
+
+        .history-date {
+            font-weight: 700;
+            color: #8a6d58;
+            min-width: 80px;
+            font-size: 0.78rem;
+        }
+
+        .history-detail {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            font-size: 0.75rem;
+        }
+
+        .history-detail span {
+            background: #faf3ed;
+            padding: 2px 10px;
+            border-radius: 16px;
+            border: 1px solid #f0e6dc;
+        }
+
+        .empty-history {
+            color: #b8a898;
+            text-align: center;
+            padding: 18px;
+            font-style: italic;
+        }
+
+        .stats-note {
+            margin-top: 12px;
+            font-size: 0.75rem;
+            color: #a0806a;
+            text-align: right;
+            background: #faf3ed;
+            padding: 6px 16px;
+            border-radius: 24px;
+            display: inline-block;
+            border: 1px solid #f0e0d4;
+        }
+
+        .add-task-btn {
+            background: #faf6f1;
+            border: 2px dashed #d4c0b0;
+            padding: 9px 18px;
+            border-radius: 24px;
+            font-weight: 700;
+            color: #8a6d58;
+            cursor: pointer;
+            margin-top: 6px;
+            width: 100%;
+            font-size: 0.85rem;
+            transition: 0.1s;
+            font-family: inherit;
+        }
+        .add-task-btn:hover { background: #f5ebe2; border-color: #c4a890; }
+
+        .delete-task-btn {
+            background: none;
+            border: none;
+            color: #e8a090;
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 0 4px;
+            opacity: 0.5;
+            transition: 0.15s;
+            line-height: 1;
+            flex-shrink: 0;
+            font-family: inherit;
+        }
+        .delete-task-btn:hover { opacity: 1; transform: scale(1.2); color: #d9776a; }
+
+        .task-title-text {
+            outline: none;
+            border-bottom: 1px dashed transparent;
+            padding: 1px 2px;
+            min-width: 40px;
+            word-break: break-word;
+            font-family: inherit;
+            color: #5a4a42;
+        }
+        .task-title-text:focus {
+            border-bottom-color: #f7b89a;
+            background: #fff8f2;
+            border-radius: 4px;
+        }
+
+        .task-hint {
+            font-size: 0.7rem;
+            color: #a0806a;
+            background: #faf3ed;
+            padding: 3px 10px;
+            border-radius: 16px;
+            margin-left: 2px;
+            border: 1px solid #f0e6dc;
+            white-space: nowrap;
+            font-weight: 600;
+        }
+
+        .auto-note {
+            font-size: 0.7rem;
+            color: #b8a898;
+            background: #faf6f1;
+            padding: 3px 12px;
+            border-radius: 16px;
+            margin-top: 4px;
+            display: inline-block;
+        }
+
+        .confiscated-note {
+            background: #fff0f0;
+            border: 1px solid #f5c6c6;
+            color: #a33a3a;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-top: 6px;
+            text-align: center;
+        }
+
+        /* ===== 響應式 ===== */
+        @media (max-width: 750px) {
+            body { padding: 10px; }
+            .container { gap: 14px; }
+            .sync-banner { padding: 8px 14px; border-radius: 18px; }
+            .sync-status { font-size: 0.82rem; }
+            .sync-info { font-size: 0.7rem; }
+            .holiday-banner { padding: 10px 16px; border-radius: 20px; }
+            .holiday-label { font-size: 0.9rem; }
+            .holiday-status { font-size: 0.78rem; }
+            .child-card { flex: 1 1 100%; padding: 16px 14px; border-radius: 26px; }
+            .child-name { font-size: 1.6rem; }
+            .child-avatar { font-size: 2rem; }
+            .date-display { font-size: 0.72rem; padding: 4px 10px; }
+            .day-selector button { width: 32px; height: 32px; font-size: 0.78rem; }
+            .task-grid-2col { grid-template-columns: 1fr; gap: 10px; }
+            .task-item { padding: 12px 12px 8px 14px; border-radius: 18px; }
+            .task-title { font-size: 1rem; }
+            .task-title input[type="checkbox"] { width: 18px; height: 18px; }
+            .counter-badge button { width: 25px; height: 25px; font-size: 1rem; }
+            .counter-badge span { font-size: 0.95rem; min-width: 22px; }
+            .detail-list li { padding: 4px 8px; font-size: 0.8rem; }
+            .detail-text { font-size: 0.8rem; }
+            .status-badge { font-size: 0.73rem; padding: 3px 10px; }
+            .phone-allowance { padding: 10px 14px; border-radius: 18px; }
+            .allowance-badge { font-size: 0.8rem; padding: 4px 12px; }
+            .rule-note { font-size: 0.75rem; padding: 4px 10px; }
+            .phone-rule-box { padding: 8px 12px; border-radius: 16px; }
+            .phone-rule-box .rule-text { font-size: 0.8rem; }
+            .stats-panel { padding: 14px 12px; border-radius: 22px; margin-top: 16px; }
+            .stats-header h3 { font-size: 1.15rem; }
+            .stats-grid { grid-template-columns: 1fr; gap: 12px; }
+            .stats-child { padding: 12px 12px; border-radius: 16px; }
+            .realtime-stats { font-size: 0.78rem; padding: 8px 10px; }
+            .history-list { max-height: 180px; font-size: 0.78rem; }
+            .history-entry { padding: 6px 8px; }
+            .reset-child-btn { padding: 8px 16px; font-size: 0.8rem; border-radius: 24px; }
+            .global-reset button { padding: 12px 28px; font-size: 0.9rem; border-radius: 36px; }
+            .penalty-note { font-size: 0.75rem; padding: 8px 12px; }
+            .add-task-btn { padding: 8px 14px; font-size: 0.8rem; }
+            .auto-note { font-size: 0.68rem; padding: 2px 8px; }
+            .confiscated-note { font-size: 0.73rem; padding: 4px 8px; }
+            .task-hint { font-size: 0.65rem; padding: 2px 8px; }
+        }
+
+        @media (max-width: 400px) {
+            body { padding: 6px; }
+            .child-card { padding: 12px 10px; }
+            .child-name { font-size: 1.4rem; }
+            .day-selector button { width: 28px; height: 28px; font-size: 0.72rem; }
+            .task-title { font-size: 0.92rem; }
+            .task-title input[type="checkbox"] { width: 16px; height: 16px; }
+            .counter-badge { padding: 2px 5px; gap: 4px; }
+            .counter-badge button { width: 22px; height: 22px; font-size: 0.9rem; }
+            .counter-badge span { font-size: 0.85rem; min-width: 20px; }
+            .detail-text { font-size: 0.75rem; }
+            .detail-list li { font-size: 0.75rem; }
+            .stats-child h4 { font-size: 1rem; }
+            .history-date { min-width: 65px; font-size: 0.72rem; }
+            .history-detail { font-size: 0.7rem; }
+        }
+
+        @media (min-width: 1200px) {
+            .child-card { padding: 30px 28px; }
+            .child-name { font-size: 2.3rem; }
+            .child-avatar { font-size: 3rem; }
+            .task-title { font-size: 1.22rem; }
+            .detail-text { font-size: 0.9rem; }
+            .detail-list li { font-size: 0.9rem; padding: 6px 12px; }
+            .counter-badge button { width: 34px; height: 34px; font-size: 1.3rem; }
+            .counter-badge span { font-size: 1.2rem; min-width: 32px; }
+            .day-selector button { width: 44px; height: 44px; font-size: 1rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; animation: none !important; }
+        }
+    </style>
+</head>
+<body>
+<div class="container" id="appContainer">
+    <div class="sync-banner">
+        <div class="sync-status">
+            <span class="sync-dot" id="syncDot"></span>
+            <span id="syncText">連線中…</span>
+        </div>
+        <span class="sync-info" id="syncInfo">--</span>
+        <button class="sync-btn" id="syncNowBtn">🔄 立即同步</button>
+    </div>
+
+    <div class="holiday-banner">
+        <label class="holiday-label">
+            <input type="checkbox" id="holidayModeCheckbox">
+            🏖️ 假期模式（星期一至五也按週末/假期標準）
+        </label>
+        <span class="holiday-status" id="holidayStatus">關閉</span>
+    </div>
+
+    <!-- 豆豆卡片 -->
+    <div class="child-card doudou" id="doudouCard">
+        <div class="child-header">
+            <div class="child-name"><span class="child-avatar">👧</span> 豆豆</div>
+            <div class="date-display" id="doudouDateDisplay"></div>
+            <div class="day-selector" id="doudouDaySelector">
+                <button data-day="1">一</button><button data-day="2">二</button>
+                <button data-day="3">三</button><button data-day="4">四</button>
+                <button data-day="5">五</button><button data-day="6">六</button>
+                <button data-day="0">日</button>
+            </div>
+        </div>
+        <div class="phone-allowance" id="doudouAllowance">
+            <span class="allowance-badge" id="doudouPhoneBadge">📱 手機使用狀態</span>
+            <span class="rule-note" id="doudouPhoneRule">載入中…</span>
+        </div>
+        <div class="penalty-note" id="doudouPenaltyNote" contenteditable="true">
+            ⚠️ 手機使用規則（依表格）
+        </div>
+        <div class="task-grid-2col" id="doudouTasksContainer"></div>
+        <div class="phone-rule-box">
+            <span class="rule-text" id="doudouDynamicRule" contenteditable="true">📌 手機使用細則</span>
+            <button class="reset-child-btn" data-child="doudou">🔄 重置豆豆</button>
+        </div>
+    </div>
+
+    <!-- 樂樂卡片 -->
+    <div class="child-card lele" id="leleCard">
+        <div class="child-header">
+            <div class="child-name"><span class="child-avatar">👦</span> 樂樂</div>
+            <div class="date-display" id="leleDateDisplay"></div>
+            <div class="day-selector" id="leleDaySelector">
+                <button data-day="1">一</button><button data-day="2">二</button>
+                <button data-day="3">三</button><button data-day="4">四</button>
+                <button data-day="5">五</button><button data-day="6">六</button>
+                <button data-day="0">日</button>
+            </div>
+        </div>
+        <div class="phone-allowance" id="leleAllowance">
+            <span class="allowance-badge" id="lelePhoneBadge">📱 手機使用狀態</span>
+            <span class="rule-note" id="lelePhoneRule">載入中…</span>
+        </div>
+        <div class="penalty-note" id="lelePenaltyNote" contenteditable="true">
+            ⚠️ 手機使用規則（依表格）
+        </div>
+        <div class="task-grid-2col" id="leleTasksContainer"></div>
+        <div class="phone-rule-box">
+            <span class="rule-text" id="leleDynamicRule" contenteditable="true">📌 手機使用細則</span>
+            <button class="reset-child-btn" data-child="lele">🔄 重置樂樂</button>
+        </div>
+    </div>
+
+    <div class="global-reset">
+        <button id="globalResetBtn">🔄 重置全部</button>
+    </div>
+
+    <div class="stats-panel" id="statsPanel">
+        <div class="stats-header">
+            <h3>📊 統計記錄</h3>
+            <button class="stats-clear-btn" id="clearStatsBtn">清除全部記錄</button>
+        </div>
+        <div class="stats-grid">
+            <div class="stats-child doudou">
+                <h4>👧 豆豆</h4>
+                <div class="realtime-stats" id="doudouRealtimeStats"></div>
+                <div class="history-list" id="doudouHistory"><div class="empty-history">暫無記錄</div></div>
+            </div>
+            <div class="stats-child lele">
+                <h4>👦 樂樂</h4>
+                <div class="realtime-stats" id="leleRealtimeStats"></div>
+                <div class="history-list" id="leleHistory"><div class="empty-history">暫無記錄</div></div>
+            </div>
+        </div>
+        <div class="stats-note">
+            ☁️ 雲端即時同步 · 所有裝置看到相同內容
+        </div>
+    </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, onValue, set, get, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// ============================================================
+// 🔧 Firebase 設定（請替換成你自己的）
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyATC3C7t2xBOsVgrWiPF4Bt4R6vRlrqL7s",
+  authDomain: "mobile-28625.firebaseapp.com",
+  databaseURL: "https://mobile-28625-default-rtdb.firebaseio.com",
+  projectId: "mobile-28625",
+  storageBucket: "mobile-28625.firebasestorage.app",
+  messagingSenderId: "637375141823",
+  appId: "1:637375141823:web:a67c8589374bce6787b30a",
+  measurementId: "G-2HN3S1J4XD"
+};
+// ============================================================
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const DATA_REF = ref(db, 'checklist/data');
+const HISTORY_REF = ref(db, 'checklist/history');
+const META_REF = ref(db, 'checklist/meta');
+
+// ============================================================
+// 常數與預設資料（依表格重新設計）
+// ============================================================
+const DEFAULT_TASKS = {
+    doudou: [
+        { id: 'exam_prep', name: '📝 考試準備', details: [
+            { id: 'ep1', text: '按讀書計劃溫習' }, { id: 'ep2', text: '完成模擬試題' }, { id: 'ep3', text: '整理錯題本' }
+        ]},
+        { id: 'homework', name: '📚 功課', details: [
+            { id: 'hw1', text: '完成所有書寫' }, { id: 'hw2', text: '檢查改正' }, { id: 'hw3', text: '收拾書桌及書包' }
+        ]},
+        { id: 'chores', name: '🧹 家務', details: [
+            { id: 'ch1', text: '整理房間' }, { id: 'ch2', text: '幫忙洗碗/垃圾' }, { id: 'ch3', text: '摺衣服' },
+            { id: 'ch4', text: '早上補做前一日家務' }
+        ]},
+        { id: 'revision', name: '📖 溫習', details: [
+            { id: 'rv1', text: '按讀書計劃溫習' }, { id: 'rv_weekend', text: '📅 每科讀20分鐘(僅週末)' }, { id: 'rv3', text: '整理筆記/練習' }
+        ]},
+        { id: 'routine', name: '🌅 晨間/午間流程', details: [
+            { id: 'rt1', text: '刷牙洗臉、換校服' }, { id: 'rt2', text: '吃完早餐' }, { id: 'rt3', text: '吃完午餐並洗碗' }
+        ]},
+        { id: 'phone', name: '📱 手機時間', details: [
+            { id: 'ph_confiscated', text: '🚫 有被沒收手機 (前提)' },
+            { id: 'ph1', text: '每30分停10分（望遠5分）' },
+            { id: 'ph2', text: '連續30-60分休息20分' },
+            { id: 'ph3', text: '連續超過60分休息30分' },
+            { id: 'ph4', text: '每30分鐘飲1杯水' }
+        ]}
+    ],
+    lele: [
+        { id: 'exam_prep', name: '📝 考試準備', details: [
+            { id: 'ep1', text: '按讀書計劃溫習' }, { id: 'ep2', text: '完成模擬試題' }, { id: 'ep3', text: '整理錯題本' }
+        ]},
+        { id: 'homework', name: '📚 功課', details: [
+            { id: 'hw1', text: '完成所有書寫' }, { id: 'hw2', text: '檢查改正' }, { id: 'hw3', text: '收拾書桌及書包' }, { id: 'hw4', text: '🚫 做功課時不用手機' }
+        ]},
+        { id: 'chores', name: '🧹 家務', details: [
+            { id: 'ch1', text: '整理房間' }, { id: 'ch2', text: '幫忙洗碗/垃圾' }, { id: 'ch3', text: '摺衣服' },
+            { id: 'ch4', text: '早上補做前一日家務' }
+        ]},
+        { id: 'revision', name: '📖 溫習', details: [
+            { id: 'rv1', text: '按讀書計劃溫習' }, { id: 'rv_weekend', text: '📅 每科讀20分鐘(僅週末)' }, { id: 'rv3', text: '整理筆記/練習' }
+        ]},
+        { id: 'routine', name: '🌅 晨間/午間流程', details: [
+            { id: 'rt1', text: '刷牙洗臉、換校服' }, { id: 'rt2', text: '吃完早餐' }, { id: 'rt3', text: '吃完午餐並洗碗' }
+        ]},
+        { id: 'phone', name: '📱 手機時間', details: [
+            { id: 'ph_confiscated', text: '🚫 有被沒收手機 (前提)' },
+            { id: 'ph1', text: '每20分停10分（望遠5分）' },
+            { id: 'ph2', text: '連續20-40分休息20分' },
+            { id: 'ph3', text: '連續超過40分休息30分' },
+            { id: 'ph4', text: '每30分鐘飲1杯水' }
+        ]}
+    ]
+};
+
+const DEFAULT_UI_TEXT = {
+    doudou: {
+        penaltyNote: '⚠️ 未達標處理：\n• 考試期間未交手機 → 考後延長一星期\n• 大測未達標 → 下次大測按考試期間規定\n• 非考試日未完成 → 假日上課21:30前睡,不用上課22:00(因功課最遲22:30)，超時24小時不能用手機\n• 連續使用未休息/飲水 → 24小時不能用手機\n• 流量超10GB → 每500MB交$100',
+        dynamicRule: '📌 手機使用細則：考試週末交手機；非考試日完成飲水+功課+家務；早上完成補做家務+梳洗+早餐；中午洗碗；放學5分鐘內洗澡；連續使用需休息飲水'
+    },
+    lele: {
+        penaltyNote: '⚠️ 未達標處理：\n• 考試期間未交手機 → 考後延長一星期\n• 大測未達標 → 下次大測按考試期間規定\n• 非考試日未完成 → 假日上課21:00前睡,不用上課21:30(因功課最遲22:00)，超時24小時不能用手機\n• 連續使用未休息/飲水 → 24小時不能用手機\n• 流量超10GB → 每500MB交$100',
+        dynamicRule: '📌 手機使用細則：考試週末交手機；非考試日完成飲水+功課+家務；早上完成補做家務+梳洗+早餐；中午洗碗；放學5分鐘內洗澡；連續使用需休息飲水'
+    }
+};
+
+const CONFISCATED_DETAIL_ID = 'ph_confiscated';
+const WEEKEND_REVISION_ID = 'rv_weekend';
+
+// ============================================================
+// 工具函式
+// ============================================================
+function capitalize(str) { return str.charAt(0).toUpperCase() + str.slice(1); }
+function getTodayDay() { return new Date().getDay(); }
+function formatDate(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+function formatDisplayDate(date) {
+    const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}年${m}月${d}日 (星期${dayNames[date.getDay()]})`;
+}
+function isCalendarWeekend(day) { return day === 6 || day === 0; }
+function isWeekendStandard(day, holidayMode) { return holidayMode || isCalendarWeekend(day); }
+
+// ============================================================
+// 狀態
+// ============================================================
+let state = {
+    doudou: { currentDay: getTodayDay(), tasks: [], counters: {}, mainChecked: {}, detailChecked: {}, uiText: { ...DEFAULT_UI_TEXT.doudou }, lastAutoDate: null },
+    lele: { currentDay: getTodayDay(), tasks: [], counters: {}, mainChecked: {}, detailChecked: {}, uiText: { ...DEFAULT_UI_TEXT.lele }, lastAutoDate: null }
+};
+let globalHolidayMode = false;
+let historyData = { doudou: [], lele: [] };
+let isRemoteUpdate = false;
+let lastPushTimestamp = 0;
+
+function initDefaultState(child) {
+    state[child].currentDay = getTodayDay();
+    state[child].lastAutoDate = null;
+    state[child].tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS[child]));
+    state[child].counters = {};
+    state[child].mainChecked = {};
+    state[child].detailChecked = {};
+    state[child].uiText = { ...DEFAULT_UI_TEXT[child] };
+    state[child].tasks.forEach(task => {
+        state[child].counters[task.id] = 0;
+        state[child].mainChecked[task.id] = false;
+        state[child].detailChecked[task.id] = {};
+        task.details.forEach(d => { state[child].detailChecked[task.id][d.id] = false; });
+    });
+}
+
+// ============================================================
+// 同步狀態 UI
+// ============================================================
+function updateSyncStatus(status, info) {
+    const dot = document.getElementById('syncDot');
+    const text = document.getElementById('syncText');
+    const infoEl = document.getElementById('syncInfo');
+    if (!dot || !text) return;
+    dot.className = 'sync-dot';
+    if (status === 'offline') { dot.classList.add('offline'); text.textContent = '離線 · 使用本機資料'; }
+    else if (status === 'syncing') { dot.classList.add('syncing'); text.textContent = '同步中…'; }
+    else { text.textContent = '已連線 · 雲端即時同步'; }
+    if (infoEl && info) infoEl.textContent = info;
+}
+
+// ============================================================
+// 推送資料到 Firebase
+// ============================================================
+async function pushToCloud() {
+    if (isRemoteUpdate) return;
+    try {
+        const now = Date.now();
+        if (now - lastPushTimestamp < 300) return;
+        lastPushTimestamp = now;
+
+        updateSyncStatus('syncing', '上傳中…');
+        const payload = {
+            globalHolidayMode,
+            doudou: state.doudou,
+            lele: state.lele,
+            updatedAt: now
+        };
+        await set(DATA_REF, payload);
+        await set(HISTORY_REF, historyData);
+        await set(META_REF, { updatedAt: now });
+        updateSyncStatus('online', '最後更新：' + new Date(now).toLocaleTimeString());
+    } catch (e) {
+        console.error('雲端上傳失敗', e);
+        updateSyncStatus('offline', '上傳失敗，稍後重試');
+    }
+}
+
+let pushTimer = null;
+function pushToCloudDebounced() {
+    if (isRemoteUpdate) return;
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => { pushToCloud(); }, 400);
+}
+
+// ============================================================
+// 從 Firebase 接收即時更新
+// ============================================================
+function applyRemoteData(data, history) {
+    isRemoteUpdate = true;
+    try {
+        if (data) {
+            if (data.globalHolidayMode !== undefined) globalHolidayMode = data.globalHolidayMode;
+            ['doudou', 'lele'].forEach(child => {
+                if (data[child]) {
+                    state[child].currentDay = data[child].currentDay ?? getTodayDay();
+                    state[child].lastAutoDate = data[child].lastAutoDate ?? null;
+                    state[child].tasks = data[child].tasks || JSON.parse(JSON.stringify(DEFAULT_TASKS[child]));
+                    state[child].counters = data[child].counters || {};
+                    state[child].mainChecked = data[child].mainChecked || {};
+                    state[child].detailChecked = data[child].detailChecked || {};
+                    state[child].uiText = data[child].uiText || { ...DEFAULT_UI_TEXT[child] };
+                } else {
+                    initDefaultState(child);
+                }
+                // 確保固定細項存在
+                const phoneTask = state[child].tasks.find(t => t.id === 'phone');
+                if (phoneTask && !phoneTask.details.some(d => d.id === CONFISCATED_DETAIL_ID)) {
+                    phoneTask.details.unshift({ id: CONFISCATED_DETAIL_ID, text: '🚫 有被沒收手機 (前提)' });
+                }
+                const revTask = state[child].tasks.find(t => t.id === 'revision');
+                if (revTask && !revTask.details.some(d => d.id === WEEKEND_REVISION_ID)) {
+                    revTask.details.splice(1, 0, { id: WEEKEND_REVISION_ID, text: '📅 每科讀20分鐘(僅週末)' });
+                }
+                state[child].tasks.forEach(task => {
+                    if (state[child].counters[task.id] === undefined) state[child].counters[task.id] = 0;
+                    if (state[child].mainChecked[task.id] === undefined) state[child].mainChecked[task.id] = false;
+                    if (!state[child].detailChecked[task.id]) state[child].detailChecked[task.id] = {};
+                    task.details.forEach(d => {
+                        if (state[child].detailChecked[task.id][d.id] === undefined) {
+                            state[child].detailChecked[task.id][d.id] = false;
+                        }
+                    });
+                });
+            });
+        }
+        if (history) historyData = history;
+        else if (!historyData.doudou) historyData = { doudou: [], lele: [] };
+
+        recalcAllCounters();
+        applyAllToUI();
+        updateSyncStatus('online', '最後更新：' + new Date().toLocaleTimeString());
+    } finally {
+        isRemoteUpdate = false;
+    }
+}
+
+function recalcAllCounters() {
+    ['doudou', 'lele'].forEach(child => {
+        recalcCountersFromDetails(child);
+        const s = state[child];
+        const req = getRequirements(child, s.currentDay);
+        s.tasks.forEach(task => {
+            if (req[task.id] > 0) {
+                s.mainChecked[task.id] = (s.counters[task.id] || 0) >= req[task.id];
+            }
+        });
+        if (isPhoneConfiscated(child)) s.mainChecked['phone'] = false;
+    });
+}
+
+onValue(DATA_REF, (snapshot) => {
+    const data = snapshot.val();
+    if (data) {
+        get(HISTORY_REF).then(histSnap => {
+            applyRemoteData(data, histSnap.val());
+        }).catch(() => {
+            applyRemoteData(data, null);
+        });
+    } else {
+        ['doudou', 'lele'].forEach(child => initDefaultState(child));
+        historyData = { doudou: [], lele: [] };
+        recalcAllCounters();
+        applyAllToUI();
+        pushToCloud();
+    }
+});
+
+onValue(HISTORY_REF, (snapshot) => {
+    const hist = snapshot.val();
+    if (hist) {
+        historyData = hist;
+        renderHistory();
+    }
+});
+
+onValue(META_REF, (snapshot) => {
+    const meta = snapshot.val();
+    if (meta && meta.updatedAt) {
+        updateSyncStatus('online', '雲端更新：' + new Date(meta.updatedAt).toLocaleTimeString());
+    }
+});
+
+// ============================================================
+// 需求與計數器（依表格調整）
+// ============================================================
+function getRequirements(child, day) {
+    const useWeekend = isWeekendStandard(day, globalHolidayMode);
+    const base = {
+        exam_prep: useWeekend ? 3 : 1,
+        homework: 1,
+        chores: useWeekend ? 3 : 1,
+        revision: useWeekend ? 3 : 1,
+        routine: useWeekend ? 3 : 3,
+        phone: 1
+    };
+    const s = state[child];
+    const req = {};
+    s.tasks.forEach(task => { req[task.id] = (task.id in base) ? base[task.id] : 1; });
+    return req;
+}
+
+function recalcCountersFromDetails(child) {
+    const s = state[child];
+    const useWeekend = isWeekendStandard(s.currentDay, globalHolidayMode);
+    s.tasks.forEach(task => {
+        let checkedCount = 0;
+        task.details.forEach(d => {
+            if (d.id === CONFISCATED_DETAIL_ID) return;
+            if (d.id === WEEKEND_REVISION_ID && !useWeekend) return;
+            if (s.detailChecked[task.id] && s.detailChecked[task.id][d.id]) checkedCount++;
+        });
+        s.counters[task.id] = checkedCount;
+    });
+}
+
+function isPhoneConfiscated(child) {
+    const s = state[child];
+    return !!(s.detailChecked['phone'] && s.detailChecked['phone'][CONFISCATED_DETAIL_ID]);
+}
+
+// ============================================================
+// 渲染
+// ============================================================
+function applyAllToUI() {
+    const holidayCheckbox = document.getElementById('holidayModeCheckbox');
+    if (holidayCheckbox) holidayCheckbox.checked = globalHolidayMode;
+    const holidayStatus = document.getElementById('holidayStatus');
+    if (holidayStatus) {
+        holidayStatus.textContent = globalHolidayMode ? '已開啟' : '關閉';
+        holidayStatus.className = globalHolidayMode ? 'holiday-status active' : 'holiday-status';
+    }
+    renderTasks('doudou');
+    renderTasks('lele');
+    updateChildUI('doudou');
+    updateChildUI('lele');
+    renderHistory();
+}
+
+function renderTasks(child) {
+    const s = state[child];
+    const container = document.getElementById(`${child}TasksContainer`);
+    if (!container) return;
+    const useWeekend = isWeekendStandard(s.currentDay, globalHolidayMode);
+    container.classList.toggle('is-weekend', useWeekend);
+    const addBtnHTML = `<button class="add-task-btn" data-child="${child}">＋ 新增任務</button>`;
+
+    container.innerHTML = s.tasks.map(task => {
+        const taskId = task.id;
+        const isPhoneTask = (taskId === 'phone');
+        const confiscated = isPhoneTask && isPhoneConfiscated(child);
+        const visibleDetails = task.details.filter(d => {
+            if (d.id === WEEKEND_REVISION_ID && !useWeekend) return false;
+            return true;
+        });
+        const detailsHTML = visibleDetails.map(d => {
+            const isConfiscatedDetail = (d.id === CONFISCATED_DETAIL_ID);
+            const checked = !!(s.detailChecked[taskId] && s.detailChecked[taskId][d.id]);
+            const disabled = (isPhoneTask && !isConfiscatedDetail && confiscated);
+            return `<li data-detail-id="${d.id}" data-task-id="${taskId}" data-child="${child}" class="${checked ? 'completed-detail' : ''} ${disabled ? 'detail-disabled' : ''}">
+                <input type="checkbox" class="detail-checkbox" data-detail-id="${d.id}" data-task-id="${taskId}" data-child="${child}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+                <span class="detail-text" contenteditable="true" data-detail-id="${d.id}" data-task-id="${taskId}" data-child="${child}">${d.text}</span>
+                <button class="delete-detail-btn" data-detail-id="${d.id}" data-task-id="${taskId}" data-child="${child}">✕</button>
+            </li>`;
+        }).join('');
+        let taskHint = '';
+        if (taskId === 'chores') taskHint = useWeekend ? '<span class="task-hint">週末/假期需完成3項</span>' : '<span class="task-hint">平日需完成1項</span>';
+        else if (taskId === 'revision') taskHint = useWeekend ? '<span class="task-hint">週末/假期每科20分鐘</span>' : '<span class="task-hint">按考試前讀書計劃</span>';
+        else if (taskId === 'exam_prep') taskHint = useWeekend ? '<span class="task-hint">考試週末交手機</span>' : '<span class="task-hint">大測目標82分</span>';
+        const confiscatedNote = confiscated ? `<div class="confiscated-note">🚫 手機已被沒收，其他細項無法勾選</div>` : '';
+        const statusClass = confiscated ? 'status-badge confiscated' : (s.mainChecked[taskId] ? 'status-badge done' : 'status-badge');
+        const statusText = confiscated ? '已沒收' : (s.mainChecked[taskId] ? '完成' : '未完成');
+        return `<div class="task-item ${s.mainChecked[taskId] && !confiscated ? 'completed' : ''} ${confiscated ? 'confiscated' : ''}" data-task-id="${taskId}" data-child="${child}">
+            <div class="task-title-row">
+                <div class="task-title">
+                    <input type="checkbox" class="main-checkbox" data-task-id="${taskId}" data-child="${child}" ${s.mainChecked[taskId] ? 'checked' : ''} ${confiscated ? 'disabled' : ''}>
+                    <span class="task-title-text" contenteditable="true" data-task-id="${taskId}" data-child="${child}">${task.name}</span>
+                    <button class="delete-task-btn" data-task-id="${taskId}" data-child="${child}">✕</button>
+                </div>
+                <div class="counter-badge">
+                    <button class="counter-btn" data-child="${child}" data-task="${taskId}" data-action="dec" ${confiscated ? 'disabled' : ''}>−</button>
+                    <span id="${child}${capitalize(taskId)}Counter">${s.counters[taskId] || 0}</span>
+                    <button class="counter-btn" data-child="${child}" data-task="${taskId}" data-action="inc" ${confiscated ? 'disabled' : ''}>+</button>
+                </div>
+            </div>
+            ${taskHint ? `<div style="font-size:0.72rem;margin-bottom:4px;">${taskHint}</div>` : ''}
+            ${confiscatedNote}
+            <ul class="detail-list" id="${child}${capitalize(taskId)}Details">${detailsHTML}</ul>
+            <button class="add-detail-btn" data-task-id="${taskId}" data-child="${child}">＋ 新增細項</button>
+            <div class="status-row">
+                <span>📌 需完成</span>
+                <span class="${statusClass}" id="${child}${capitalize(taskId)}Status">${statusText} ${s.counters[taskId] || 0}/${getRequirements(child, s.currentDay)[taskId] || 1}</span>
+            </div>
+            <div class="auto-note">✅ 細項打勾自動計算</div>
+        </div>`;
+    }).join('') + addBtnHTML;
+    bindTaskEvents(child);
+}
+
+function updateChildUI(child) {
+    const s = state[child];
+    const day = s.currentDay;
+    const req = getRequirements(child, day);
+    const useWeekend = isWeekendStandard(day, globalHolidayMode);
+    const confiscated = isPhoneConfiscated(child);
+    const dateEl = document.getElementById(`${child}DateDisplay`);
+    if (dateEl) dateEl.textContent = formatDisplayDate(new Date());
+    document.querySelectorAll(`#${child}DaySelector button`).forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.day) === day);
+    });
+    const card = document.querySelector(`.child-card.${child}`);
+    if (card) card.classList.toggle('holiday-mode', globalHolidayMode);
+
+    s.tasks.forEach(task => {
+        const taskId = task.id;
+        const isPhoneTask = (taskId === 'phone');
+        const isConfiscated = isPhoneTask && confiscated;
+        const counterEl = document.getElementById(`${child}${capitalize(taskId)}Counter`);
+        if (counterEl) counterEl.textContent = s.counters[taskId] || 0;
+        const mainEl = document.querySelector(`.main-checkbox[data-task-id="${taskId}"][data-child="${child}"]`);
+        if (mainEl) { mainEl.checked = !!s.mainChecked[taskId]; mainEl.disabled = isConfiscated; }
+        const statusEl = document.getElementById(`${child}${capitalize(taskId)}Status`);
+        if (statusEl) {
+            const need = req[taskId] || 1;
+            if (isConfiscated) { statusEl.textContent = '已沒收'; statusEl.className = 'status-badge confiscated'; }
+            else { statusEl.textContent = `${s.counters[taskId] || 0}/${need} ${s.mainChecked[taskId] ? '完成' : '未完成'}`; statusEl.className = s.mainChecked[taskId] ? 'status-badge done' : 'status-badge'; }
+        }
+        const cardItem = document.querySelector(`.task-item[data-task-id="${taskId}"][data-child="${child}"]`);
+        if (cardItem) {
+            cardItem.classList.toggle('completed', !!s.mainChecked[taskId] && !isConfiscated);
+            cardItem.classList.toggle('confiscated', isConfiscated);
+        }
+        task.details.forEach(d => {
+            if (d.id === WEEKEND_REVISION_ID && !useWeekend) return;
+            const cb = document.querySelector(`.detail-checkbox[data-detail-id="${d.id}"][data-task-id="${taskId}"][data-child="${child}"]`);
+            if (cb) {
+                cb.checked = !!(s.detailChecked[taskId] && s.detailChecked[taskId][d.id]);
+                const isConfiscatedDetail = (d.id === CONFISCATED_DETAIL_ID);
+                const disabled = (isPhoneTask && !isConfiscatedDetail && isConfiscated);
+                cb.disabled = disabled;
+                const li = cb.closest('li');
+                if (li) { li.classList.toggle('completed-detail', cb.checked); li.classList.toggle('detail-disabled', disabled); }
+            }
+        });
+        document.querySelectorAll(`.counter-btn[data-task="${taskId}"][data-child="${child}"]`).forEach(btn => { btn.disabled = isConfiscated; });
+    });
+
+    // ===== 手機使用規則（依表格） =====
+    const examPrepDone = s.mainChecked['exam_prep'] || false;
+    const hwDone = s.mainChecked['homework'] || false;
+    const choresDone = s.mainChecked['chores'] || false;
+    const revisionDone = s.mainChecked['revision'] || false;
+    const routineDone = s.mainChecked['routine'] || false;
+    const drinkWaterChecked = s.detailChecked['phone']?.['ph4'] || false;
+    const restChecked = s.detailChecked['phone']?.['ph1'] || s.detailChecked['phone']?.['ph2'] || s.detailChecked['phone']?.['ph3'] || false;
+
+    let canUsePhone = false;
+    let phoneRuleText = '';
+    let dynamicText = '';
+    let badgeClass = 'allowance-badge bad';
+
+    if (confiscated) {
+        canUsePhone = false;
+        phoneRuleText = '🚫 手機已被沒收，今日不可使用';
+        dynamicText = '📱 手機已被沒收，無法使用（考試期間未交手機 → 考後延長一星期）';
+    } else if (useWeekend) {
+        // 考試週末 / 假期模式
+        canUsePhone = examPrepDone && revisionDone;
+        phoneRuleText = canUsePhone ? '✅ 考試週末：手機已交父母保管（溫習完成）' : '❌ 考試週末：手機需交父母保管，專心應考';
+        dynamicText = canUsePhone ? '📱 考試週末：手機已交父母，溫習完成' : '⛔ 考試週末：手機需交父母保管';
+        badgeClass = canUsePhone ? 'allowance-badge good' : 'allowance-badge bad';
+    } else {
+        // 非考試日
+        const baseCondition = hwDone && choresDone && routineDone;
+        if (baseCondition) {
+            if (drinkWaterChecked && restChecked) {
+                canUsePhone = true;
+                phoneRuleText = '✅ 可玩手機（已完成飲水、功課、家務、晨間流程，並遵守休息規則）';
+                dynamicText = '📱 手機解鎖：每30分鐘停10分鐘望遠5分鐘，每30分鐘飲1杯水；連續30-60分鐘休息20分鐘；超過60分鐘休息30分鐘';
+                badgeClass = 'allowance-badge good';
+            } else {
+                phoneRuleText = '⚠️ 需完成飲水及休息規則才可玩手機';
+                dynamicText = '⛔ 尚未完成飲水/休息規則，手機暫不可用';
+                badgeClass = 'allowance-badge warn';
+            }
+        } else {
+            phoneRuleText = '❌ 需完成功課、家務及晨間/午間流程才可玩手機';
+            dynamicText = '⛔ 未完成功課/家務/晨間流程，手機不可用';
+            badgeClass = 'allowance-badge bad';
+        }
+    }
+
+    const phoneBadge = document.getElementById(`${child}PhoneBadge`);
+    if (phoneBadge) {
+        phoneBadge.className = badgeClass;
+        phoneBadge.textContent = canUsePhone ? '📱 手機可用' : (confiscated ? '📱 手機已沒收' : (badgeClass.includes('warn') ? '⚠️ 手機待確認' : '📱 手機不可用'));
+    }
+    const phoneRule = document.getElementById(`${child}PhoneRule`);
+    if (phoneRule) phoneRule.textContent = phoneRuleText;
+    const penaltyEl = document.getElementById(`${child}PenaltyNote`);
+    if (penaltyEl && penaltyEl.textContent !== s.uiText.penaltyNote) penaltyEl.textContent = s.uiText.penaltyNote;
+    const dynamicEl = document.getElementById(`${child}DynamicRule`);
+    if (dynamicEl && dynamicEl.textContent !== s.uiText.dynamicRule) dynamicEl.textContent = s.uiText.dynamicRule;
+    updateRealtimeStats(child);
+}
+
+function updateRealtimeStats(child) {
+    const s = state[child];
+    const container = document.getElementById(`${child}RealtimeStats`);
+    if (!container) return;
+    const day = s.currentDay;
+    const req = getRequirements(child, day);
+    const dayNames = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    const useWeekend = isWeekendStandard(day, globalHolidayMode);
+    const confiscated = isPhoneConfiscated(child);
+    let html = `<div class="rt-row"><span class="rt-label">📅 當前設定</span><span class="rt-value">${dayNames[day]} ${useWeekend ? (globalHolidayMode ? '(假期模式)' : '(週末)') : '(平日)'}</span></div>`;
+    s.tasks.forEach(task => {
+        const taskId = task.id;
+        const isConfiscated = taskId === 'phone' && confiscated;
+        const done = !!s.mainChecked[taskId];
+        const need = req[taskId] || 1;
+        const count = s.counters[taskId] || 0;
+        let statusText, cls;
+        if (isConfiscated) { statusText = '🚫 已沒收'; cls = 'bad'; }
+        else { statusText = done ? '✅ 完成' : (count >= need ? '🔄 待確認' : '⏳ 未完成'); cls = done ? 'good' : (count >= need ? 'warn' : 'bad'); }
+        html += `<div class="rt-row"><span class="rt-label">${task.name}</span><span class="rt-value ${cls}">${count}/${need} ${statusText}</span></div>`;
+    });
+
+    // 手機使用狀態
+    const examPrepDone = s.mainChecked['exam_prep'] || false;
+    const hwDone = s.mainChecked['homework'] || false;
+    const choresDone = s.mainChecked['chores'] || false;
+    const revisionDone = s.mainChecked['revision'] || false;
+    const routineDone = s.mainChecked['routine'] || false;
+    const drinkWaterChecked = s.detailChecked['phone']?.['ph4'] || false;
+    const restChecked = s.detailChecked['phone']?.['ph1'] || s.detailChecked['phone']?.['ph2'] || s.detailChecked['phone']?.['ph3'] || false;
+
+    let canUsePhone = false;
+    let phoneText = '';
+    let phoneCls = 'bad';
+
+    if (confiscated) { canUsePhone = false; phoneText = '🚫 已沒收'; phoneCls = 'bad'; }
+    else if (useWeekend) {
+        canUsePhone = examPrepDone && revisionDone;
+        phoneText = canUsePhone ? '✅ 考試週末（已交手機）' : '❌ 考試週末需交手機';
+        phoneCls = canUsePhone ? 'good' : 'bad';
+    } else {
+        const baseCondition = hwDone && choresDone && routineDone;
+        if (baseCondition && drinkWaterChecked && restChecked) {
+            canUsePhone = true; phoneText = '✅ 可用（遵守休息規則）'; phoneCls = 'good';
+        } else if (baseCondition) {
+            phoneText = '⚠️ 需完成飲水/休息規則'; phoneCls = 'warn';
+        } else {
+            phoneText = '❌ 未完成基礎任務'; phoneCls = 'bad';
+        }
+    }
+    html += `<div class="rt-row" style="margin-top:6px;border-top:1px dashed #f0e0d4;padding-top:6px;"><span class="rt-label">📱 手機使用</span><span class="rt-value ${phoneCls}">${phoneText}</span></div>`;
+    container.innerHTML = html;
+}
+
+// ============================================================
+// 事件綁定
+// ============================================================
+function bindTaskEvents(child) {
+    const container = document.getElementById(`${child}TasksContainer`);
+    if (!container) return;
+    container.querySelectorAll('.main-checkbox').forEach(cb => { cb.removeEventListener('change', handleMainCheckChange); cb.addEventListener('change', handleMainCheckChange); });
+    container.querySelectorAll('.counter-btn').forEach(btn => { btn.removeEventListener('click', handleCounterClick); btn.addEventListener('click', handleCounterClick); });
+    container.querySelectorAll('.detail-checkbox').forEach(cb => { cb.removeEventListener('change', handleDetailCheckChange); cb.addEventListener('change', handleDetailCheckChange); });
+    container.querySelectorAll('.delete-detail-btn').forEach(btn => { btn.removeEventListener('click', handleDeleteDetail); btn.addEventListener('click', handleDeleteDetail); });
+    container.querySelectorAll('.add-detail-btn').forEach(btn => { btn.removeEventListener('click', handleAddDetail); btn.addEventListener('click', handleAddDetail); });
+    container.querySelectorAll('.delete-task-btn').forEach(btn => { btn.removeEventListener('click', handleDeleteTask); btn.addEventListener('click', handleDeleteTask); });
+    container.querySelectorAll('.add-task-btn').forEach(btn => { btn.removeEventListener('click', handleAddTask); btn.addEventListener('click', handleAddTask); });
+    container.querySelectorAll('.task-title-text').forEach(el => { el.removeEventListener('blur', handleTaskNameBlur); el.addEventListener('blur', handleTaskNameBlur); });
+    container.querySelectorAll('.detail-text').forEach(el => { el.removeEventListener('blur', handleDetailTextBlur); el.addEventListener('blur', handleDetailTextBlur); });
+}
+
+function handleMainCheckChange(e) {
+    const cb = e.target;
+    const child = cb.dataset.child;
+    const taskId = cb.dataset.taskId;
+    state[child].mainChecked[taskId] = cb.checked;
+    updateChildUI(child);
+    pushToCloudDebounced();
+}
+
+function handleCounterClick(e) {
+    const btn = e.currentTarget;
+    const child = btn.dataset.child;
+    const taskId = btn.dataset.task;
+    const action = btn.dataset.action;
+    if (!child || !taskId) return;
+    const s = state[child];
+    if (action === 'inc') s.counters[taskId] = (s.counters[taskId] || 0) + 1;
+    else if (action === 'dec') s.counters[taskId] = Math.max(0, (s.counters[taskId] || 0) - 1);
+    const req = getRequirements(child, s.currentDay)[taskId] || 1;
+    if (req > 0) s.mainChecked[taskId] = (s.counters[taskId] || 0) >= req;
+    updateChildUI(child);
+    pushToCloudDebounced();
+}
+
+function handleDetailCheckChange(e) {
+    const cb = e.target;
+    const child = cb.dataset.child;
+    const taskId = cb.dataset.taskId;
+    const detailId = cb.dataset.detailId;
+    if (!state[child].detailChecked[taskId]) state[child].detailChecked[taskId] = {};
+    state[child].detailChecked[taskId][detailId] = cb.checked;
+    if (taskId === 'phone' && detailId === CONFISCATED_DETAIL_ID && cb.checked) {
+        const s = state[child];
+        const phoneTask = s.tasks.find(t => t.id === 'phone');
+        if (phoneTask) {
+            phoneTask.details.forEach(d => { if (d.id !== CONFISCATED_DETAIL_ID) s.detailChecked['phone'][d.id] = false; });
+            s.counters['phone'] = 0;
+            s.mainChecked['phone'] = false;
+        }
+    }
+    recalcCountersFromDetails(child);
+    const s = state[child];
+    const req = getRequirements(child, s.currentDay)[taskId] || 1;
+    s.mainChecked[taskId] = (s.counters[taskId] || 0) >= req;
+    if (taskId === 'phone' && cb.checked && detailId === CONFISCATED_DETAIL_ID) s.mainChecked['phone'] = false;
+    renderTasks(child);
+    updateChildUI(child);
+    pushToCloudDebounced();
+}
+
+function handleDeleteDetail(e) {
+    const btn = e.currentTarget;
+    const child = btn.dataset.child;
+    const taskId = btn.dataset.taskId;
+    const detailId = btn.dataset.detailId;
+    const s = state[child];
+    const task = s.tasks.find(t => t.id === taskId);
+    if (!task) return;
+    if (detailId === CONFISCATED_DETAIL_ID) { alert('「有被沒收手機」是前提細項，不能刪除'); return; }
+    if (detailId === WEEKEND_REVISION_ID) { alert('「每科讀20分鐘(僅週末)」是固定細項，不能刪除'); return; }
+    task.details = task.details.filter(d => d.id !== detailId);
+    if (s.detailChecked[taskId]) delete s.detailChecked[taskId][detailId];
+    recalcCountersFromDetails(child);
+    const req = getRequirements(child, s.currentDay)[taskId] || 1;
+    s.mainChecked[taskId] = (s.counters[taskId] || 0) >= req;
+    renderTasks(child);
+    updateChildUI(child);
+    pushToCloudDebounced();
+}
+
+function handleAddDetail(e) {
+    const btn = e.currentTarget;
+    const child = btn.dataset.child;
+    const taskId = btn.dataset.taskId;
+    const s = state[child];
+    const task = s.tasks.find(t => t.id === taskId);
+    if (!task) return;
+    const newId = 'd' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+    task.details.push({ id: newId, text: '新細項' });
+    if (!s.detailChecked[taskId]) s.detailChecked[taskId] = {};
+    s.detailChecked[taskId][newId] = false;
+    renderTasks(child);
+    updateChildUI(child);
+    pushToCloudDebounced();
+}
+
+function handleDeleteTask(e) {
+    const btn = e.currentTarget;
+    const child = btn.dataset.child;
+    const taskId = btn.dataset.taskId;
+    const s = state[child];
+    if (s.tasks.length <= 1) { alert('至少需要保留一個任務'); return; }
+    if (!confirm(`確定要刪除任務「${s.tasks.find(t => t.id === taskId)?.name || taskId}」嗎？`)) return;
+    s.tasks = s.tasks.filter(t => t.id !== taskId);
+    delete s.counters[taskId]; delete s.mainChecked[taskId]; delete s.detailChecked[taskId];
+    renderTasks(child);
+    updateChildUI(child);
+    pushToCloudDebounced();
+}
+
+function handleAddTask(e) {
+    const btn = e.currentTarget;
+    const child = btn.dataset.child;
+    const s = state[child];
+    const newId = 'task' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+    const newTask = { id: newId, name: '✨ 新任務', details: [{ id: 'd1_' + newId, text: '細項一' }, { id: 'd2_' + newId, text: '細項二' }] };
+    s.tasks.push(newTask);
+    s.counters[newId] = 0; s.mainChecked[newId] = false; s.detailChecked[newId] = {};
+    newTask.details.forEach(d => { s.detailChecked[newId][d.id] = false; });
+    renderTasks(child);
+    updateChildUI(child);
+    pushToCloudDebounced();
+}
+
+function handleTaskNameBlur(e) {
+    const el = e.currentTarget;
+    const child = el.dataset.child;
+    const taskId = el.dataset.taskId;
+    const newName = el.textContent.trim() || '未命名任務';
+    const s = state[child];
+    const task = s.tasks.find(t => t.id === taskId);
+    if (task) { task.name = newName; el.textContent = newName; updateChildUI(child); pushToCloudDebounced(); }
+}
+
+function handleDetailTextBlur(e) {
+    const el = e.currentTarget;
+    const child = el.dataset.child;
+    const taskId = el.dataset.taskId;
+    const detailId = el.dataset.detailId;
+    const newText = el.textContent.trim() || '未命名細項';
+    const s = state[child];
+    const task = s.tasks.find(t => t.id === taskId);
+    if (task) {
+        const detail = task.details.find(d => d.id === detailId);
+        if (detail) { detail.text = newText; el.textContent = newText; pushToCloudDebounced(); }
+    }
+}
+
+function bindDaySelectors() {
+    ['doudou', 'lele'].forEach(child => {
+        const selector = document.getElementById(`${child}DaySelector`);
+        if (selector) selector.querySelectorAll('button').forEach(btn => { btn.removeEventListener('click', handleDayClick); btn.addEventListener('click', handleDayClick); });
+    });
+}
+
+function handleDayClick(e) {
+    const btn = e.currentTarget;
+    const child = btn.closest('.child-card').classList.contains('doudou') ? 'doudou' : 'lele';
+    const day = parseInt(btn.dataset.day);
+    state[child].currentDay = day;
+    const s = state[child];
+    const req = getRequirements(child, day);
+    s.tasks.forEach(task => { if (req[task.id] > 0) s.mainChecked[task.id] = (s.counters[task.id] || 0) >= req[task.id]; });
+    if (isPhoneConfiscated(child)) s.mainChecked['phone'] = false;
+    recalcCountersFromDetails(child);
+    renderTasks(child);
+    updateChildUI(child);
+    pushToCloudDebounced();
+}
+
+function handleHolidayModeChange(e) {
+    globalHolidayMode = e.target.checked;
+    const statusEl = document.getElementById('holidayStatus');
+    if (statusEl) { statusEl.textContent = globalHolidayMode ? '已開啟' : '關閉'; statusEl.className = globalHolidayMode ? 'holiday-status active' : 'holiday-status'; }
+    ['doudou', 'lele'].forEach(child => {
+        const s = state[child];
+        recalcCountersFromDetails(child);
+        const req = getRequirements(child, s.currentDay);
+        s.tasks.forEach(task => { if (req[task.id] > 0) s.mainChecked[task.id] = (s.counters[task.id] || 0) >= req[task.id]; });
+        if (isPhoneConfiscated(child)) s.mainChecked['phone'] = false;
+        renderTasks(child);
+        updateChildUI(child);
+    });
+    pushToCloudDebounced();
+}
+
+function autoSelectDayBasedOnCalendar() {
+    const todayDay = getTodayDay();
+    const todayStr = formatDate(new Date());
+    let changed = false;
+    ['doudou', 'lele'].forEach(child => {
+        const s = state[child];
+        if (s.lastAutoDate !== todayStr) {
+            s.currentDay = todayDay;
+            s.lastAutoDate = todayStr;
+            changed = true;
+            const req = getRequirements(child, todayDay);
+            s.tasks.forEach(task => { if (req[task.id] > 0) s.mainChecked[task.id] = (s.counters[task.id] || 0) >= req[task.id]; });
+            if (isPhoneConfiscated(child)) s.mainChecked['phone'] = false;
+            recalcCountersFromDetails(child);
+        }
+    });
+    if (changed) {
+        renderTasks('doudou'); renderTasks('lele');
+        updateChildUI('doudou'); updateChildUI('lele');
+        pushToCloudDebounced();
+    }
+}
+
+function resetChild(child) {
+    const s = state[child];
+    s.tasks.forEach(task => {
+        s.counters[task.id] = 0; s.mainChecked[task.id] = false;
+        if (s.detailChecked[task.id]) Object.keys(s.detailChecked[task.id]).forEach(k => { s.detailChecked[task.id][k] = false; });
+    });
+    renderTasks(child); updateChildUI(child);
+    pushToCloudDebounced();
+}
+
+function resetAll() {
+    ['doudou', 'lele'].forEach(child => {
+        state[child].currentDay = getTodayDay();
+        state[child].lastAutoDate = formatDate(new Date());
+        state[child].tasks.forEach(task => {
+            state[child].counters[task.id] = 0; state[child].mainChecked[task.id] = false;
+            if (state[child].detailChecked[task.id]) Object.keys(state[child].detailChecked[task.id]).forEach(k => { state[child].detailChecked[task.id][k] = false; });
+        });
+        renderTasks(child); updateChildUI(child);
+    });
+    pushToCloudDebounced();
+}
+
+function bindResetButtons() {
+    document.querySelectorAll('.reset-child-btn').forEach(btn => { btn.removeEventListener('click', handleResetChild); btn.addEventListener('click', handleResetChild); });
+    const globalBtn = document.getElementById('globalResetBtn');
+    if (globalBtn) { globalBtn.removeEventListener('click', resetAll); globalBtn.addEventListener('click', resetAll); }
+    const clearBtn = document.getElementById('clearStatsBtn');
+    if (clearBtn) { clearBtn.removeEventListener('click', clearStats); clearBtn.addEventListener('click', clearStats); }
+    const syncNowBtn = document.getElementById('syncNowBtn');
+    if (syncNowBtn) { syncNowBtn.removeEventListener('click', () => pushToCloud()); syncNowBtn.addEventListener('click', () => pushToCloud()); }
+}
+
+function handleResetChild(e) {
+    const child = e.currentTarget.dataset.child;
+    if (child) resetChild(child);
+}
+
+function clearStats() {
+    if (confirm('確定要清除所有統計記錄嗎？（不會影響任務設定）')) {
+        historyData = { doudou: [], lele: [] };
+        renderHistory();
+        pushToCloudDebounced();
+    }
+}
+
+function renderHistory() {
+    ['doudou', 'lele'].forEach(child => {
+        const container = document.getElementById(`${child}History`);
+        if (!container) return;
+        const entries = historyData[child] || [];
+        if (entries.length === 0) { container.innerHTML = '<div class="empty-history">暫無記錄</div>'; return; }
+        const recent = entries.slice(-20).reverse();
+        container.innerHTML = recent.map(entry => {
+            const dateStr = entry.date || '未知日期';
+            const items = entry.items || {};
+            const detailStr = Object.keys(items).map(k => items[k] ? `✅${k}` : `❌${k}`).join(' ');
+            return `<div class="history-entry"><span class="history-date">${dateStr}</span><span class="history-detail"><span>${detailStr || '無資料'}</span></span></div>`;
+        }).join('');
+    });
+}
+
+function generateDailyRecord(child) {
+    const s = state[child];
+    const now = new Date();
+    const dateStr = formatDate(now);
+    const items = {};
+    s.tasks.forEach(task => { items[task.name.replace(/[^\w\u4e00-\u9fa5]/g, '')] = s.mainChecked[task.id] ? true : false; });
+    if (isPhoneConfiscated(child)) items['手機沒收'] = true;
+    if (globalHolidayMode) items['假期模式'] = true;
+    return { date: dateStr, timestamp: now.getTime(), items, counters: { ...s.counters }, day: s.currentDay };
+}
+
+function saveDailyStats() {
+    ['doudou', 'lele'].forEach(child => {
+        const record = generateDailyRecord(child);
+        const list = historyData[child] || [];
+        if (list.length > 0 && list[list.length - 1].date === record.date) list[list.length - 1] = record;
+        else list.push(record);
+        if (list.length > 90) historyData[child] = list.slice(-90);
+        else historyData[child] = list;
+    });
+    renderHistory();
+    pushToCloud();
+}
+
+function scheduleMidnightSave() {
+    const now = new Date();
+    const nextMidnight = new Date(now);
+    nextMidnight.setHours(24, 0, 0, 0);
+    const delay = nextMidnight - now;
+    setTimeout(() => { saveDailyStats(); setInterval(saveDailyStats, 24 * 60 * 60 * 1000); }, delay);
+}
+
+function bindEditableText() {
+    ['doudou', 'lele'].forEach(child => {
+        const penaltyEl = document.getElementById(`${child}PenaltyNote`);
+        if (penaltyEl) { penaltyEl.removeEventListener('blur', handlePenaltyBlur); penaltyEl.addEventListener('blur', handlePenaltyBlur); }
+        const dynamicEl = document.getElementById(`${child}DynamicRule`);
+        if (dynamicEl) { dynamicEl.removeEventListener('blur', handleDynamicBlur); dynamicEl.addEventListener('blur', handleDynamicBlur); }
+    });
+}
+
+function handlePenaltyBlur(e) {
+    const el = e.currentTarget;
+    const child = el.id.startsWith('doudou') ? 'doudou' : 'lele';
+    const text = el.textContent.trim();
+    state[child].uiText.penaltyNote = text || DEFAULT_UI_TEXT[child].penaltyNote;
+    pushToCloudDebounced();
+}
+
+function handleDynamicBlur(e) {
+    const el = e.currentTarget;
+    const child = el.id.startsWith('doudou') ? 'doudou' : 'lele';
+    const text = el.textContent.trim();
+    state[child].uiText.dynamicRule = text || DEFAULT_UI_TEXT[child].dynamicRule;
+    pushToCloudDebounced();
+}
+
+function bindHolidayMode() {
+    const checkbox = document.getElementById('holidayModeCheckbox');
+    if (checkbox) { checkbox.checked = globalHolidayMode; checkbox.removeEventListener('change', handleHolidayModeChange); checkbox.addEventListener('change', handleHolidayModeChange); }
+    const statusEl = document.getElementById('holidayStatus');
+    if (statusEl) { statusEl.textContent = globalHolidayMode ? '已開啟' : '關閉'; statusEl.className = globalHolidayMode ? 'holiday-status active' : 'holiday-status'; }
+}
+
+// ============================================================
+// 初始化
+// ============================================================
+function init() {
+    ['doudou', 'lele'].forEach(child => initDefaultState(child));
+    recalcAllCounters();
+    applyAllToUI();
+
+    bindDaySelectors();
+    bindResetButtons();
+    bindEditableText();
+    bindHolidayMode();
+    scheduleMidnightSave();
+
+    setInterval(() => { autoSelectDayBasedOnCalendar(); }, 60000);
+
+    updateSyncStatus('syncing', '連線中…');
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+</script>
+</body>
+</html>
