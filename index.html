@@ -1173,6 +1173,7 @@ function updateSyncStatus(status, info) {
 // 推送資料到 Firebase
 // ============================================================
 async function pushToCloud() {
+    console.log('>>> pushToCloud 被触发了！');
     if (isRemoteUpdate) return;
     try {
         const now = Date.now();
@@ -1198,6 +1199,7 @@ async function pushToCloud() {
 
 let pushTimer = null;
 function pushToCloudDebounced() {
+    console.log('>>> pushToCloudDebounced 被触发了！');
     if (isRemoteUpdate) return;
     if (pushTimer) clearTimeout(pushTimer);
     pushTimer = setTimeout(() => { pushToCloud(); }, 400);
