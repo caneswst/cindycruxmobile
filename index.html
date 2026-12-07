@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
-    <title>豆豆樂樂 · スマホルール手帳 (單機測試版)</title>
+    <title>豆豆樂樂 · スマホルール手帳 · 雲端同步</title>
     <style>
         /* ===== 日式可愛手帳風 ===== */
         @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap');
@@ -28,7 +28,7 @@
 
         .container { max-width: 1500px; width: 100%; display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; }
 
-        /* 頂部同步列 */
+        /* ===== 頂部同步列 ===== */
         .sync-banner {
             max-width: 1500px; width: 100%;
             background: linear-gradient(135deg, #e8f5e9 0%, #d0eed5 100%);
@@ -37,14 +37,29 @@
             flex-wrap: wrap; gap: 10px;
             border: 2px dashed #a5d6a7;
             box-shadow: 0 3px 0 #81c784, 0 6px 16px -6px rgba(100, 160, 100, 0.2);
+            transition: all 0.3s ease;
         }
-
+        .sync-banner.offline { background: linear-gradient(135deg, #fdf2f0 0%, #fce4e0 100%); border-color: #f5b5b5; box-shadow: 0 3px 0 #e89a7a; }
+        
         .sync-status { display: flex; align-items: center; gap: 10px; font-size: 0.92rem; font-weight: 700; color: #2e7d32; flex-wrap: wrap; }
-        .sync-dot { width: 12px; height: 12px; border-radius: 50%; background: #ffa726; display: inline-block; box-shadow: 0 0 0 4px rgba(255, 167, 38, 0.2); }
+        .sync-banner.offline .sync-status { color: #a33a3a; }
+        
+        .sync-dot { width: 12px; height: 12px; border-radius: 50%; background: #66bb6a; display: inline-block; animation: pulse 2s infinite; box-shadow: 0 0 0 4px rgba(102, 187, 106, 0.2); }
+        .sync-dot.offline { background: #ef5350; animation: none; box-shadow: 0 0 0 4px rgba(239, 83, 80, 0.2); }
+        .sync-dot.syncing { background: #ffa726; animation: pulse 0.6s infinite; box-shadow: 0 0 0 4px rgba(255, 167, 38, 0.2); }
+        
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.85); } }
+        
         .sync-info { font-size: 0.78rem; color: #6a9f6a; font-weight: 500; }
-        .sync-btn { background: #ffffff; border: 2px solid #a5d6a7; padding: 7px 18px; border-radius: 30px; font-weight: 700; color: #2e7d32; cursor: pointer; font-size: 0.8rem; transition: 0.15s; box-shadow: 0 2px 0 #a5d6a7; font-family: inherit; }
+        .sync-banner.offline .sync-info { color: #b88383; }
+
+        .sync-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .sync-btn { background: #ffffff; border: 2px solid #a5d6a7; padding: 7px 18px; border-radius: 30px; font-weight: 700; color: #2e7d32; cursor: pointer; font-size: 0.8rem; transition: 0.15s; box-shadow: 0 2px 0 #a5d6a7; font-family: inherit; white-space: nowrap; }
         .sync-btn:hover { background: #e8f5e9; }
         .sync-btn:active { transform: translateY(2px); box-shadow: 0 0 0 #a5d6a7; }
+        .sync-btn.toggle-off { border-color: #f5b5b5; color: #a33a3a; box-shadow: 0 2px 0 #e89a7a; }
+        .sync-btn.toggle-off:hover { background: #fff5f5; }
+        .sync-btn.toggle-on { border-color: #a5d6a7; color: #2e7d32; box-shadow: 0 2px 0 #81c784; background: #e8f5e9; }
 
         .holiday-banner {
             max-width: 1500px; width: 100%;
@@ -140,13 +155,15 @@
 </head>
 <body>
 <div class="container" id="appContainer">
-    <div class="sync-banner">
+    <div class="sync-banner offline" id="syncBanner">
         <div class="sync-status">
-            <span class="sync-dot"></span>
-            <span>單機測試模式 · 已停用 Firebase 同步</span>
+            <span class="sync-dot offline" id="syncDot"></span>
+            <span id="syncText">離線模式（僅限本機）</span>
         </div>
-        <span class="sync-info">資料保存在本地瀏覽器</span>
-        <button class="sync-btn" id="resetLocalBtn">清除本地資料</button>
+        <span class="sync-info" id="syncInfo">按下右側按鈕開啟雲端同步</span>
+        <div class="sync-actions">
+            <button class="sync-btn toggle-off" id="toggleSyncBtn">☁️ 開啟雲端同步</button>
+        </div>
     </div>
 
     <div class="holiday-banner">
@@ -189,7 +206,8 @@
             <div class="day-selector" id="leleDaySelector">
                 <button data-day="1">一</button><button data-day="2">二</button>
                 <button data-day="3">三</button><button data-day="4">四</button>
-                <button data-day="5">五</button><button data-day="6">六</button><button data-day="0">日</button>
+                <button data-day="5">五</button><button data-day="6">六</button>
+                <button data-day="0">日</button>
             </div>
         </div>
         <div class="phone-allowance" id="leleAllowance">
@@ -209,31 +227,50 @@
     </div>
 </div>
 
-<script>
-// ============================================================
-// 單機版邏輯（無 Firebase，使用 LocalStorage 暫存）
-// ============================================================
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, onValue, set, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
+const firebaseConfig = {
+  apiKey: "AIzaSyATC3C7t2xBOsVgrWiPF4Bt4R6vRlrqL7s",
+  authDomain: "mobile-28625.firebaseapp.com",
+  databaseURL: "https://mobile-28625-default-rtdb.firebaseio.com",
+  projectId: "mobile-28625",
+  storageBucket: "mobile-28625.firebasestorage.app",
+  messagingSenderId: "637375141823",
+  appId: "1:637375141823:web:a67c8589374bce6787b30a",
+  measurementId: "G-2HN3S1J4XD"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const DATA_REF = ref(db, 'checklist/data');
+const META_REF = ref(db, 'checklist/meta');
+
+// ============================================================
+// 預設資料與常數
+// ============================================================
 const DEFAULT_TASKS = {
     doudou: [
-        { id: 'exam_prep', name: '📝 考試準備', details: [{ id: 'ep1', text: '按讀書計劃溫習' }, { id: 'ep2', text: '完成模擬試題' }, { id: 'ep3', text: '整理錯題本' }]},
+        { id: 'exam_prep', name: '📝 考試準備', details: [{ id: 'ep1', text: '按讀書計劃溫習' }, { id: 'ep2', text: '完成模擬試題' }, { id: 'ep3', text: '整理重點' }]},
         { id: 'homework', name: '📚 功課', details: [{ id: 'hw1', text: '完成所有書寫' }, { id: 'hw2', text: '檢查改正' }, { id: 'hw3', text: '收拾書桌及書包' }]},
-        { id: 'chores', name: '🧹 家務', details: [{ id: 'ch1', text: '整理房間' }, { id: 'ch2', text: '幫忙洗碗/垃圾' }, { id: 'ch3', text: '摺衣服' }]}, // 已移除 ch4
+        { id: 'chores', name: '🧹 家務', details: [{ id: 'ch1', text: '整理房間' }, { id: 'ch2', text: '幫忙洗碗/垃圾' }, { id: 'ch3', text: '摺衣服' }]},
         { id: 'revision', name: '📖 溫習', details: [{ id: 'rv1', text: '按讀書計劃溫習' }, { id: 'rv_weekend', text: '📅 每科讀20分鐘(僅週末)' }, { id: 'rv3', text: '整理筆記/練習' }]},
-        { id: 'routine', name: '🌅 晨間/午間流程', details: [{ id: 'rt1', text: '刷牙洗臉、換校服' }, { id: 'rt2', text: '吃完早餐' }, { id: 'rt3', text: '吃完午餐並洗碗' }, { id: 'rt4', text: '早上/中午補做前一日家務' }]}, // 加入 rt4
+        { id: 'routine', name: '🌅 晨間/午間流程', details: [{ id: 'rt1', text: '刷牙洗臉、換校服' }, { id: 'rt2', text: '吃完早餐' }, { id: 'rt3', text: '吃完午餐並洗碗' }, { id: 'rt4', text: '早上/中午補做前一日家務' }]},
         { id: 'phone', name: '📱 手機時間', details: [{ id: 'ph_confiscated', text: '🚫 有被沒收手機 (前提)' }, { id: 'ph1', text: '每30分停10分（望遠5分）' }, { id: 'ph2', text: '連續30-60分休息20分（望遠15分）' }, { id: 'ph3', text: '連續超過60分休息30分（望遠30分）' }, { id: 'ph4', text: '每30分鐘飲1杯水' }]}
     ],
     lele: [
-        { id: 'exam_prep', name: '📝 考試準備', details: [{ id: 'ep1', text: '按讀書計劃溫習' }, { id: 'ep2', text: '完成模擬試題' }, { id: 'ep3', text: '整理錯題本' }]},
+        { id: 'exam_prep', name: '📝 考試準備', details: [{ id: 'ep1', text: '按讀書計劃溫習' }, { id: 'ep2', text: '完成模擬試題' }, { id: 'ep3', text: '整理重點' }]},
         { id: 'homework', name: '📚 功課', details: [{ id: 'hw1', text: '完成所有書寫' }, { id: 'hw2', text: '檢查改正' }, { id: 'hw3', text: '收拾書桌及書包' }, { id: 'hw4', text: '🚫 做功課時不用手機' }]},
-        { id: 'chores', name: '🧹 家務', details: [{ id: 'ch1', text: '整理房間' }, { id: 'ch2', text: '幫忙洗碗/垃圾' }, { id: 'ch3', text: '摺衣服' }]}, // 已移除 ch4
+        { id: 'chores', name: '🧹 家務', details: [{ id: 'ch1', text: '整理房間' }, { id: 'ch2', text: '幫忙洗碗/垃圾' }, { id: 'ch3', text: '摺衣服' }]},
         { id: 'revision', name: '📖 溫習', details: [{ id: 'rv1', text: '按讀書計劃溫習' }, { id: 'rv_weekend', text: '📅 每科讀20分鐘(僅週末)' }, { id: 'rv3', text: '整理筆記/練習' }]},
-        { id: 'routine', name: '🌅 晨間/午間流程', details: [{ id: 'rt1', text: '刷牙洗臉、換校服' }, { id: 'rt2', text: '吃完早餐' }, { id: 'rt3', text: '吃完午餐並洗碗' }, { id: 'rt4', text: '早上/中午補做前一日家務' }]}, // 加入 rt4
+        { id: 'routine', name: '🌅 晨間/午間流程', details: [{ id: 'rt1', text: '刷牙洗臉、換校服' }, { id: 'rt2', text: '吃完早餐' }, { id: 'rt3', text: '吃完午餐並洗碗' }, { id: 'rt4', text: '早上/中午補做前一日家務' }]},
         { id: 'phone', name: '📱 手機時間', details: [
             { id: 'ph_confiscated', text: '🚫 有被沒收手機 (前提)' }, 
             { id: 'ph1', text: '每20分停10分（望遠5分）' }, 
-            { id: 'ph2', text: '連續20-40分休息20分（望遠15分）' }, // 已修改
-            { id: 'ph3', text: '連續超過40分休息30分（望遠30分）' }, // 已修改
+            { id: 'ph2', text: '連續20-40分休息20分（望遠15分）' }, 
+            { id: 'ph3', text: '連續超過40分休息30分（望遠30分）' }, 
             { id: 'ph4', text: '每30分鐘飲1杯水' }
         ]}
     ]
@@ -266,466 +303,12 @@ let state = {
 };
 let globalHolidayMode = false;
 
-// 初始化預設狀態
-function initDefaultState(child) {
-    state[child].currentDay = getTodayDay();
-    state[child].tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS[child]));
-    state[child].counters = {};
-    state[child].mainChecked = {};
-    state[child].detailChecked = {};
-    state[child].uiText = { ...DEFAULT_UI_TEXT[child] };
-    state[child].tasks.forEach(task => {
-        state[child].counters[task.id] = 0;
-        state[child].mainChecked[task.id] = false;
-        state[child].detailChecked[task.id] = {};
-        task.details.forEach(d => { state[child].detailChecked[task.id][d.id] = false; });
-    });
-}
+// 雲端同步狀態
+let isSyncEnabled = false;
+let isRemoteUpdate = false;
+let pushTimer = null;
+let unsubscribeData = null;
 
-// 本地存檔與讀取
-function saveToLocal() {
-    const payload = { globalHolidayMode, doudou: state.doudou, lele: state.lele };
-    localStorage.setItem('smartTaskChecklist', JSON.stringify(payload));
-}
-
-function loadFromLocal() {
-    const saved = localStorage.getItem('smartTaskChecklist');
-    if (saved) {
-        try {
-            const parsed = JSON.parse(saved);
-            if (parsed.globalHolidayMode !== undefined) globalHolidayMode = parsed.globalHolidayMode;
-            if (parsed.doudou) state.doudou = parsed.doudou;
-            if (parsed.lele) state.lele = parsed.lele;
-            return true;
-        } catch (e) {
-            console.error('讀取本地資料失敗', e);
-        }
-    }
-    return false;
-}
-
-// 需求與計數器
-function getRequirements(child, day) {
-    const useWeekend = isWeekendStandard(day, globalHolidayMode);
-    const base = { exam_prep: useWeekend ? 3 : 1, homework: 1, chores: useWeekend ? 3 : 1, revision: useWeekend ? 3 : 1, routine: 4, phone: 1 };
-    const s = state[child];
-    const req = {};
-    s.tasks.forEach(task => { req[task.id] = (task.id in base) ? base[task.id] : 1; });
-    return req;
-}
-
-function recalcCountersFromDetails(child) {
-    const s = state[child];
-    const useWeekend = isWeekendStandard(s.currentDay, globalHolidayMode);
-    s.tasks.forEach(task => {
-        let checkedCount = 0;
-        task.details.forEach(d => {
-            if (d.id === CONFISCATED_DETAIL_ID) return;
-            if (d.id === WEEKEND_REVISION_ID && !useWeekend) return;
-            if (s.detailChecked[task.id] && s.detailChecked[task.id][d.id]) checkedCount++;
-        });
-        s.counters[task.id] = checkedCount;
-    });
-}
-
-function isPhoneConfiscated(child) {
-    return !!(state[child].detailChecked['phone'] && state[child].detailChecked['phone'][CONFISCATED_DETAIL_ID]);
-}
-
-function recalcAllCounters() {
-    ['doudou', 'lele'].forEach(child => {
-        recalcCountersFromDetails(child);
-        const s = state[child];
-        const req = getRequirements(child, s.currentDay);
-        s.tasks.forEach(task => {
-            if (req[task.id] > 0) s.mainChecked[task.id] = (s.counters[task.id] || 0) >= req[task.id];
-        });
-        if (isPhoneConfiscated(child)) s.mainChecked['phone'] = false;
-    });
-}
-
-// 渲染
-function applyAllToUI() {
-    const holidayCheckbox = document.getElementById('holidayModeCheckbox');
-    if (holidayCheckbox) holidayCheckbox.checked = globalHolidayMode;
-    const holidayStatus = document.getElementById('holidayStatus');
-    if (holidayStatus) {
-        holidayStatus.textContent = globalHolidayMode ? '已開啟' : '關閉';
-        holidayStatus.className = globalHolidayMode ? 'holiday-status active' : 'holiday-status';
-    }
-    renderTasks('doudou');
-    renderTasks('lele');
-    updateChildUI('doudou');
-    updateChildUI('lele');
-}
-
-function renderTasks(child) {
-    const s = state[child];
-    const container = document.getElementById(`${child}TasksContainer`);
-    if (!container) return;
-    const useWeekend = isWeekendStandard(s.currentDay, globalHolidayMode);
-    container.classList.toggle('is-weekend', useWeekend);
-    const addBtnHTML = `<button class="add-task-btn" data-child="${child}">＋ 新增任務</button>`;
-
-    container.innerHTML = s.tasks.map(task => {
-        const taskId = task.id;
-        const isPhoneTask = (taskId === 'phone');
-        const confiscated = isPhoneTask && isPhoneConfiscated(child);
-        const visibleDetails = task.details.filter(d => !(d.id === WEEKEND_REVISION_ID && !useWeekend));
-        
-        const detailsHTML = visibleDetails.map(d => {
-            const isConfiscatedDetail = (d.id === CONFISCATED_DETAIL_ID);
-            const checked = !!(s.detailChecked[taskId] && s.detailChecked[taskId][d.id]);
-            const disabled = (isPhoneTask && !isConfiscatedDetail && confiscated);
-            return `<li data-detail-id="${d.id}" data-task-id="${taskId}" data-child="${child}" class="${checked ? 'completed-detail' : ''} ${disabled ? 'detail-disabled' : ''}">
-                <input type="checkbox" class="detail-checkbox" data-detail-id="${d.id}" data-task-id="${taskId}" data-child="${child}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
-                <span class="detail-text" contenteditable="true" data-detail-id="${d.id}" data-task-id="${taskId}" data-child="${child}">${d.text}</span>
-                <button class="delete-detail-btn" data-detail-id="${d.id}" data-task-id="${taskId}" data-child="${child}">✕</button>
-            </li>`;
-        }).join('');
-        
-        let taskHint = '';
-        if (taskId === 'chores') taskHint = useWeekend ? '<span class="task-hint">週末需完成3項</span>' : '<span class="task-hint">平日需完成1項</span>';
-        else if (taskId === 'revision') taskHint = useWeekend ? '<span class="task-hint">週末每科20分鐘</span>' : '<span class="task-hint">按計劃溫習</span>';
-        
-        const confiscatedNote = confiscated ? `<div class="confiscated-note">🚫 手機已被沒收</div>` : '';
-        const statusClass = confiscated ? 'status-badge confiscated' : (s.mainChecked[taskId] ? 'status-badge done' : 'status-badge');
-        const statusText = confiscated ? '已沒收' : (s.mainChecked[taskId] ? '完成' : '未完成');
-        
-        return `<div class="task-item ${s.mainChecked[taskId] && !confiscated ? 'completed' : ''} ${confiscated ? 'confiscated' : ''}" data-task-id="${taskId}" data-child="${child}">
-            <div class="task-title-row">
-                <div class="task-title">
-                    <input type="checkbox" class="main-checkbox" data-task-id="${taskId}" data-child="${child}" ${s.mainChecked[taskId] ? 'checked' : ''} ${confiscated ? 'disabled' : ''}>
-                    <span class="task-title-text" contenteditable="true" data-task-id="${taskId}" data-child="${child}">${task.name}</span>
-                    <button class="delete-task-btn" data-task-id="${taskId}" data-child="${child}">✕</button>
-                </div>
-                <div class="counter-badge">
-                    <button class="counter-btn" data-child="${child}" data-task="${taskId}" data-action="dec" ${confiscated ? 'disabled' : ''}>−</button>
-                    <span id="${child}${capitalize(taskId)}Counter">${s.counters[taskId] || 0}</span>
-                    <button class="counter-btn" data-child="${child}" data-task="${taskId}" data-action="inc" ${confiscated ? 'disabled' : ''}>+</button>
-                </div>
-            </div>
-            ${taskHint ? `<div style="font-size:0.72rem;margin-bottom:4px;">${taskHint}</div>` : ''}
-            ${confiscatedNote}
-            <ul class="detail-list" id="${child}${capitalize(taskId)}Details">${detailsHTML}</ul>
-            <button class="add-detail-btn" data-task-id="${taskId}" data-child="${child}">＋ 新增細項</button>
-            <div class="status-row">
-                <span>📌 需完成</span>
-                <span class="${statusClass}" id="${child}${capitalize(taskId)}Status">${statusText} ${s.counters[taskId] || 0}/${getRequirements(child, s.currentDay)[taskId] || 1}</span>
-            </div>
-        </div>`;
-    }).join('') + addBtnHTML;
-    bindTaskEvents(child);
-}
-
-function updateChildUI(child) {
-    const s = state[child];
-    const day = s.currentDay;
-    const req = getRequirements(child, day);
-    const useWeekend = isWeekendStandard(day, globalHolidayMode);
-    const confiscated = isPhoneConfiscated(child);
-    
-    document.querySelectorAll(`#${child}DaySelector button`).forEach(btn => {
-        btn.classList.toggle('active', parseInt(btn.dataset.day) === day);
-    });
-    const card = document.querySelector(`.child-card.${child}`);
-    if (card) card.classList.toggle('holiday-mode', globalHolidayMode);
-
-    s.tasks.forEach(task => {
-        const taskId = task.id;
-        const isPhoneTask = (taskId === 'phone');
-        const isConfiscated = isPhoneTask && confiscated;
-        const counterEl = document.getElementById(`${child}${capitalize(taskId)}Counter`);
-        if (counterEl) counterEl.textContent = s.counters[taskId] || 0;
-        
-        const mainEl = document.querySelector(`.main-checkbox[data-task-id="${taskId}"][data-child="${child}"]`);
-        if (mainEl) { mainEl.checked = !!s.mainChecked[taskId]; mainEl.disabled = isConfiscated; }
-        
-        const statusEl = document.getElementById(`${child}${capitalize(taskId)}Status`);
-        if (statusEl) {
-            const need = req[taskId] || 1;
-            if (isConfiscated) { statusEl.textContent = '已沒收'; statusEl.className = 'status-badge confiscated'; }
-            else { statusEl.textContent = `${s.counters[taskId] || 0}/${need} ${s.mainChecked[taskId] ? '完成' : '未完成'}`; statusEl.className = s.mainChecked[taskId] ? 'status-badge done' : 'status-badge'; }
-        }
-        const cardItem = document.querySelector(`.task-item[data-task-id="${taskId}"][data-child="${child}"]`);
-        if (cardItem) {
-            cardItem.classList.toggle('completed', !!s.mainChecked[taskId] && !isConfiscated);
-            cardItem.classList.toggle('confiscated', isConfiscated);
-        }
-    });
-
-    // 手機規則顯示邏輯
-    const examPrepDone = s.mainChecked['exam_prep'] || false;
-    const hwDone = s.mainChecked['homework'] || false;
-    const choresDone = s.mainChecked['chores'] || false;
-    const revisionDone = s.mainChecked['revision'] || false;
-    const routineDone = s.mainChecked['routine'] || false;
-    const drinkWaterChecked = s.detailChecked['phone']?.['ph4'] || false;
-    const restChecked = s.detailChecked['phone']?.['ph1'] || s.detailChecked['phone']?.['ph2'] || s.detailChecked['phone']?.['ph3'] || false;
-
-    let canUsePhone = false, phoneRuleText = '', badgeClass = 'allowance-badge bad';
-    if (confiscated) {
-        phoneRuleText = '🚫 手機已被沒收，今日不可使用';
-    } else if (useWeekend) {
-        canUsePhone = examPrepDone && revisionDone;
-        phoneRuleText = canUsePhone ? '✅ 考試週末：手機已交父母保管' : '❌ 考試週末：手機需交父母保管';
-        badgeClass = canUsePhone ? 'allowance-badge good' : 'allowance-badge bad';
-    } else {
-        const baseCondition = hwDone && choresDone && routineDone;
-        if (baseCondition && drinkWaterChecked && restChecked) {
-            canUsePhone = true; phoneRuleText = '✅ 可玩手機（已完成所有條件）'; badgeClass = 'allowance-badge good';
-        } else if (baseCondition) {
-            phoneRuleText = '⚠️ 需完成飲水及休息規則才可玩手機'; badgeClass = 'allowance-badge warn';
-        } else {
-            phoneRuleText = '❌ 需完成功課、家務及晨間流程才可玩手機'; badgeClass = 'allowance-badge bad';
-        }
-    }
-
-    const phoneBadge = document.getElementById(`${child}PhoneBadge`);
-    if (phoneBadge) {
-        phoneBadge.className = badgeClass;
-        phoneBadge.textContent = canUsePhone ? '📱 手機可用' : (confiscated ? '📱 手機已沒收' : (badgeClass.includes('warn') ? '⚠️ 手機待確認' : '📱 手機不可用'));
-    }
-    const phoneRule = document.getElementById(`${child}PhoneRule`);
-    if (phoneRule) phoneRule.textContent = phoneRuleText;
-    
-    // 動態文字
-    const penaltyEl = document.getElementById(`${child}PenaltyNote`);
-    if (penaltyEl) penaltyEl.textContent = s.uiText.penaltyNote;
-    const dynamicEl = document.getElementById(`${child}DynamicRule`);
-    if (dynamicEl) dynamicEl.textContent = s.uiText.dynamicRule;
-}
-
-// 事件綁定
-function bindTaskEvents(child) {
-    const container = document.getElementById(`${child}TasksContainer`);
-    if (!container) return;
-    container.querySelectorAll('.main-checkbox').forEach(cb => { cb.onchange = handleMainCheckChange; });
-    container.querySelectorAll('.counter-btn').forEach(btn => { btn.onclick = handleCounterClick; });
-    container.querySelectorAll('.detail-checkbox').forEach(cb => { cb.onchange = handleDetailCheckChange; });
-    container.querySelectorAll('.delete-detail-btn').forEach(btn => { btn.onclick = handleDeleteDetail; });
-    container.querySelectorAll('.add-detail-btn').forEach(btn => { btn.onclick = handleAddDetail; });
-    container.querySelectorAll('.delete-task-btn').forEach(btn => { btn.onclick = handleDeleteTask; });
-    container.querySelectorAll('.add-task-btn').forEach(btn => { btn.onclick = handleAddTask; });
-    container.querySelectorAll('.task-title-text').forEach(el => { el.onblur = handleTaskNameBlur; });
-    container.querySelectorAll('.detail-text').forEach(el => { el.onblur = handleDetailTextBlur; });
-}
-
-function handleMainCheckChange(e) {
-    const cb = e.target;
-    state[cb.dataset.child].mainChecked[cb.dataset.taskId] = cb.checked;
-    updateChildUI(cb.dataset.child);
-    saveToLocal();
-}
-
-function handleCounterClick(e) {
-    const btn = e.currentTarget;
-    const child = btn.dataset.child;
-    const taskId = btn.dataset.task;
-    const s = state[child];
-    if (btn.dataset.action === 'inc') s.counters[taskId] = (s.counters[taskId] || 0) + 1;
-    else s.counters[taskId] = Math.max(0, (s.counters[taskId] || 0) - 1);
-    const req = getRequirements(child, s.currentDay)[taskId] || 1;
-    s.mainChecked[taskId] = (s.counters[taskId] || 0) >= req;
-    updateChildUI(child);
-    saveToLocal();
-}
-
-function handleDetailCheckChange(e) {
-    const cb = e.target;
-    const child = cb.dataset.child;
-    const taskId = cb.dataset.taskId;
-    const detailId = cb.dataset.detailId;
-    if (!state[child].detailChecked[taskId]) state[child].detailChecked[taskId] = {};
-    state[child].detailChecked[taskId][detailId] = cb.checked;
-    
-    if (taskId === 'phone' && detailId === CONFISCATED_DETAIL_ID && cb.checked) {
-        const s = state[child];
-        s.tasks.find(t => t.id === 'phone').details.forEach(d => { if (d.id !== CONFISCATED_DETAIL_ID) s.detailChecked['phone'][d.id] = false; });
-        s.counters['phone'] = 0;
-        s.mainChecked['phone'] = false;
-    }
-    recalcCountersFromDetails(child);
-    const s = state[child];
-    const req = getRequirements(child, s.currentDay)[taskId] || 1;
-    s.mainChecked[taskId] = (s.counters[taskId] || 0) >= req;
-    if (taskId === 'phone' && cb.checked && detailId === CONFISCATED_DETAIL_ID) s.mainChecked['phone'] = false;
-    
-    renderTasks(child);
-    updateChildUI(child);
-    saveToLocal();
-}
-
-function handleDeleteDetail(e) {
-    const btn = e.currentTarget;
-    const child = btn.dataset.child;
-    const taskId = btn.dataset.taskId;
-    const detailId = btn.dataset.detailId;
-    const s = state[child];
-    if (detailId === CONFISCATED_DETAIL_ID) { alert('「有被沒收手機」是前提細項，不能刪除'); return; }
-    if (detailId === WEEKEND_REVISION_ID) { alert('「每科讀20分鐘」是固定細項，不能刪除'); return; }
-    
-    const task = s.tasks.find(t => t.id === taskId);
-    task.details = task.details.filter(d => d.id !== detailId);
-    if (s.detailChecked[taskId]) delete s.detailChecked[taskId][detailId];
-    recalcCountersFromDetails(child);
-    const req = getRequirements(child, s.currentDay)[taskId] || 1;
-    s.mainChecked[taskId] = (s.counters[taskId] || 0) >= req;
-    renderTasks(child); updateChildUI(child); saveToLocal();
-}
-
-function handleAddDetail(e) {
-    const btn = e.currentTarget;
-    const child = btn.dataset.child;
-    const taskId = btn.dataset.taskId;
-    const s = state[child];
-    const task = s.tasks.find(t => t.id === taskId);
-    const newId = 'd' + Date.now();
-    task.details.push({ id: newId, text: '新細項' });
-    if (!s.detailChecked[taskId]) s.detailChecked[taskId] = {};
-    s.detailChecked[taskId][newId] = false;
-    renderTasks(child); updateChildUI(child); saveToLocal();
-}
-
-function handleDeleteTask(e) {
-    const btn = e.currentTarget;
-    const child = btn.dataset.child;
-    const taskId = btn.dataset.taskId;
-    const s = state[child];
-    if (s.tasks.length <= 1) { alert('至少需要保留一個任務'); return; }
-    if (!confirm(`確定要刪除任務「${s.tasks.find(t => t.id === taskId)?.name || taskId}」嗎？`)) return;
-    s.tasks = s.tasks.filter(t => t.id !== taskId);
-    delete s.counters[taskId]; delete s.mainChecked[taskId]; delete s.detailChecked[taskId];
-    renderTasks(child); updateChildUI(child); saveToLocal();
-}
-
-function handleAddTask(e) {
-    const btn = e.currentTarget;
-    const child = btn.dataset.child;
-    const s = state[child];
-    const newId = 'task' + Date.now();
-    const newTask = { id: newId, name: '✨ 新任務', details: [{ id: 'd1_' + newId, text: '細項一' }, { id: 'd2_' + newId, text: '細項二' }] };
-    s.tasks.push(newTask);
-    s.counters[newId] = 0; s.mainChecked[newId] = false; s.detailChecked[newId] = {};
-    newTask.details.forEach(d => { s.detailChecked[newId][d.id] = false; });
-    renderTasks(child); updateChildUI(child); saveToLocal();
-}
-
-function handleTaskNameBlur(e) {
-    const el = e.currentTarget;
-    const child = el.dataset.child;
-    const taskId = el.dataset.taskId;
-    const newName = el.textContent.trim() || '未命名任務';
-    const s = state[child];
-    const task = s.tasks.find(t => t.id === taskId);
-    if (task) { task.name = newName; el.textContent = newName; updateChildUI(child); saveToLocal(); }
-}
-
-function handleDetailTextBlur(e) {
-    const el = e.currentTarget;
-    const child = el.dataset.child;
-    const taskId = el.dataset.taskId;
-    const detailId = el.dataset.detailId;
-    const newText = el.textContent.trim() || '未命名細項';
-    const s = state[child];
-    const task = s.tasks.find(t => t.id === taskId);
-    if (task) {
-        const detail = task.details.find(d => d.id === detailId);
-        if (detail) { detail.text = newText; el.textContent = newText; saveToLocal(); }
-    }
-}
-
-function handleDayClick(e) {
-    const btn = e.currentTarget;
-    const child = btn.closest('.child-card').classList.contains('doudou') ? 'doudou' : 'lele';
-    const day = parseInt(btn.dataset.day);
-    state[child].currentDay = day;
-    const s = state[child];
-    const req = getRequirements(child, day);
-    s.tasks.forEach(task => { if (req[task.id] > 0) s.mainChecked[task.id] = (s.counters[task.id] || 0) >= req[task.id]; });
-    if (isPhoneConfiscated(child)) s.mainChecked['phone'] = false;
-    recalcCountersFromDetails(child);
-    renderTasks(child); updateChildUI(child); saveToLocal();
-}
-
-function handleHolidayModeChange(e) {
-    globalHolidayMode = e.target.checked;
-    document.getElementById('holidayStatus').textContent = globalHolidayMode ? '已開啟' : '關閉';
-    document.getElementById('holidayStatus').className = globalHolidayMode ? 'holiday-status active' : 'holiday-status';
-    ['doudou', 'lele'].forEach(child => {
-        const s = state[child];
-        recalcCountersFromDetails(child);
-        const req = getRequirements(child, s.currentDay);
-        s.tasks.forEach(task => { if (req[task.id] > 0) s.mainChecked[task.id] = (s.counters[task.id] || 0) >= req[task.id]; });
-        if (isPhoneConfiscated(child)) s.mainChecked['phone'] = false;
-        renderTasks(child); updateChildUI(child);
-    });
-    saveToLocal();
-}
-
-function resetChild(child) {
-    const s = state[child];
-    s.tasks.forEach(task => {
-        s.counters[task.id] = 0; s.mainChecked[task.id] = false;
-        if (s.detailChecked[task.id]) Object.keys(s.detailChecked[task.id]).forEach(k => { s.detailChecked[task.id][k] = false; });
-    });
-    renderTasks(child); updateChildUI(child); saveToLocal();
-}
-
-function resetAll() {
-    ['doudou', 'lele'].forEach(child => {
-        state[child].currentDay = getTodayDay();
-        state[child].tasks.forEach(task => {
-            state[child].counters[task.id] = 0; state[child].mainChecked[task.id] = false;
-            if (state[child].detailChecked[task.id]) Object.keys(state[child].detailChecked[task.id]).forEach(k => { state[child].detailChecked[task.id][k] = false; });
-        });
-        renderTasks(child); updateChildUI(child);
-    });
-    saveToLocal();
-}
-
-// 綁定靜態事件
-function bindStaticEvents() {
-    document.querySelectorAll('.reset-child-btn').forEach(btn => { btn.onclick = (e) => resetChild(e.currentTarget.dataset.child); });
-    document.getElementById('globalResetBtn').onclick = resetAll;
-    document.getElementById('holidayModeCheckbox').onchange = handleHolidayModeChange;
-    
-    document.getElementById('resetLocalBtn').onclick = () => {
-        if (confirm('這將清除你本地測試的所有進度，並恢復預設值，確定嗎？')) {
-            localStorage.removeItem('smartTaskChecklist');
-            location.reload();
-        }
-    };
-
-    ['doudou', 'lele'].forEach(child => {
-        const selector = document.getElementById(`${child}DaySelector`);
-        if (selector) selector.querySelectorAll('button').forEach(btn => { btn.onclick = handleDayClick; });
-        
-        const penaltyEl = document.getElementById(`${child}PenaltyNote`);
-        if (penaltyEl) penaltyEl.onblur = (e) => { state[child].uiText.penaltyNote = e.target.textContent.trim(); saveToLocal(); };
-        
-        const dynamicEl = document.getElementById(`${child}DynamicRule`);
-        if (dynamicEl) dynamicEl.onblur = (e) => { state[child].uiText.dynamicRule = e.target.textContent.trim(); saveToLocal(); };
-    });
-}
-
-// 初始化
-function init() {
-    ['doudou', 'lele'].forEach(child => initDefaultState(child));
-    const hasLocal = loadFromLocal();
-    if (hasLocal) recalcAllCounters();
-    applyAllToUI();
-    bindStaticEvents();
-    
-    // 更新日期顯示
-    const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
-    const now = new Date();
-    const dateStr = `${now.getFullYear()}年${String(now.getMonth()+1).padStart(2,'0')}月${String(now.getDate()).padStart(2,'0')}日 (星期${dayNames[now.getDay()]})`;
-    document.getElementById('doudouDateDisplay').textContent = dateStr;
-    document.getElementById('leleDateDisplay').textContent = dateStr;
-}
-
-document.addEventListener('DOMContentLoaded', init);
-</script>
-</body>
-</html>
+// ============================================================
+// 基本邏輯
+// ===========================================================
